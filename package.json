@@ -1,0 +1,57 @@
+{
+  "name": "web-call-button",
+  "version": "1.0.0",
+  "description": "Open source web call button on Sent: a signed in user clicks to call a department, a voice token comes from your server, the callback routes the call to an agent or a fallback phone (React, Next.js and @sentdm/voice-client)",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p tests/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "demo": "tsx scripts/demo.ts",
+    "demo:production": "tsx scripts/demo.ts --production",
+    "build:demo": "VOICE_MODE=mock next build",
+    "e2e": "playwright test -c e2e",
+    "e2e:headed": "E2E_SLOW=350 playwright test -c e2e --headed --workers=1 --project=chromium",
+    "e2e:report": "playwright show-report e2e/playwright-report",
+    "demo:gif": "tsx e2e/record-demo.ts",
+    "init": "tsx scripts/init-env.ts",
+    "mock:sent": "tsx --env-file-if-exists=.env scripts/mock-sent.ts",
+    "setup:number": "tsx --env-file=.env scripts/setup.ts",
+    "lint": "biome lint .",
+    "lint:prose": "tsx scripts/lint-prose.ts",
+    "audit:deps": "npm audit --audit-level=high",
+    "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps"
+  },
+  "dependencies": {
+    "@sentdm/sentdm": "^0.57.0",
+    "@sentdm/voice-client": "0.3.0",
+    "@sentdm/voice-client-react": "0.3.0",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.13.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "ajv": "^8.20.0",
+    "tsx": "^4.19.0",
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "basic-ftp": "^6.2.6"
+  }
+}

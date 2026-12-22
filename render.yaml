@@ -1,0 +1,34 @@
+# Render Blueprint: one Docker web service. Who is online, the routing activity and the rate limits live in the memory of that one
+# instance, which is right for one service. Do not scale this service to more than one instance without adding a Postgres database and
+# setting DATABASE_URL: instances do not share memory, so an agent online on one would be offline on another.
+#
+# Secrets are never written here. Render asks for the values marked sync: false when the Blueprint is created.
+#
+# The callback secret of a voice number exists only after the number's callback is set up for the address Render gives the service.
+# Enter any placeholder for CALLBACK_SECRET_SALES now, then follow docs/going-live.md: run npm run setup:number with the address, and
+# put the secret it prints into the service.
+services:
+  - type: web
+    name: web-call-button
+    runtime: docker
+    plan: 0.5c-512mb
+    healthCheckPath: /healthz
+    envVars:
+      - key: SENT_DM_API_KEY
+        sync: false
+      # The departments as JSON: an id, a label, the voice number of your account and an optional fallback phone.
+      - key: DEPARTMENTS
+        sync: false
+      # One CALLBACK_SECRET_<ID> per department, with the id in capitals. Add one for each department you list above.
+      - key: CALLBACK_SECRET_SALES
+        sync: false
+      # The signed in users as JSON. Replace this with your own sign in when you add the button to your app.
+      - key: APP_USERS
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # Sandbox mode makes Sent mint tokens that cannot place calls. Set it to false to place real calls.
+      - key: SENT_SANDBOX
+        value: "true"
+      - key: PORT
+        value: "3000"
