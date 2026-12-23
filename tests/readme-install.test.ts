@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { AGENT_PAGE, COPY, DEV_PACKAGES, PACKAGES, PAGE, ROUTE_API, ROUTE_CALLBACK, readme, SETUP_SCRIPT, STYLES } from '../scripts/check-install';
+
+// scripts/check-install.ts follows the README section "Add it to your app" in a clean Next.js app. These tests keep the two in step: what the script copies and
+// writes is what the README says, word for word.
+const text = readme();
+const lines = text.split('\n');
+
+const blocks = (): string[] => [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1] as string);
+
+describe('the README steps and the install check', () => {
+  test('the README is a page a person can read: 260 to 330 lines', () => {
+    const count = text.trimEnd().split('\n').length;
+    assert.ok(count >= 260 && count <= 330, `${count} lines`);
+  });
+
+  test('the sections come in the order of the plan, with the steps of adding it near the top', () => {
+    const headings = lines.filter((line) => line.startsWith('## '));
+    assert.deepEqual(headings, ['## What you get', '## Key Sent integration files', '## Add it to your app', '## How it works', '## Try it without an account', '## Screenshots', '## Configuration', '## Questions the docs answer', '## FAQ', '## Project layout', '## Deploy', '## Testing', '## Security', '## Contributing', '## License']);
+  });
+
+  test('step 1 installs the packages the check installs', () => {
+    assert.ok(text.includes(`npm install ${PACKAGES.join(' ')}`));
+    assert.ok(text.includes(`npm install --save-dev ${DEV_PACKAGES.join(' ')}`));
+  });
+
+  test('step 1 copies the files the check copies, and no others', () => {
+    const loop = /for f in (.*?); do/.exec(text)?.[1];
+    assert.ok(loop, 'the copy loop is in the README');
+    assert.deepEqual(loop.split(' '), COPY);
+    assert.ok(text.includes(`cp ../web-call-button/${STYLES.from} ${STYLES.to}`));
+  });
+
+  test('step 3 adds the script the check adds', () => {
+    assert.ok(text.includes(`npm pkg set scripts.${SETUP_SCRIPT.name}="${SETUP_SCRIPT.command}"`));
+  });
+
+  test('steps 4, 5 and 6 show the code the check writes', () => {
+    const all = blocks();
+    for (const code of [ROUTE_API, ROUTE_CALLBACK, PAGE]) assert.ok(all.includes(code), `the README has the block:\n${code}`);
+    // The agent page is a server component in the README, because AgentDesk is a client component already.
+    assert.ok(all.includes(AGENT_PAGE.replace("'use client';\n\n", '')), 'the README has the agent page');
+  });
+
+  test('the route files the README names are the ones in the check', () => {
+    for (const path of ['app/api/[...path]/route.ts', 'app/voice/callback/route.ts', 'app/agent/page.tsx']) assert.ok(text.includes(`\`${path}\``), path);
+  });
+
+  test('every file the README tells a person to copy exists', async () => {
+    const { existsSync } = await import('node:fs');
+    for (const path of COPY) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
+    assert.ok(existsSync(new URL(`../${STYLES.from}`, import.meta.url)));
+  });
+
+  test('the environment table names every variable of step 2', () => {
+    for (const name of ['SENT_DM_API_KEY', 'DEPARTMENTS', 'CALLBACK_SECRET_SALES', 'APP_USERS', 'SESSION_SECRET']) assert.match(text, new RegExp(`\\| \`${name}\``));
+  });
+
+  test('the README has one picture of the flow, a recording, a short grid, and no words that make the product look like a test', () => {
+    assert.equal((text.match(/docs\/demo\.gif/g) ?? []).length, 1);
+    assert.match(text, /^Looking for: /m);
+    const faq = text.slice(text.indexOf('## FAQ'), text.indexOf('## Project layout'));
+    const questions = faq.match(/^\*\*[^\n]*\?\*\*$/gm) ?? [];
+    assert.ok(questions.length >= 10 && questions.length <= 14, `${questions.length} FAQ questions`);
+    for (const page of ['how-do-i-add-a-call-button-to-my-web-app', 'why-does-my-web-call-fail-to-register', 'what-does-a-web-call-cost']) assert.ok(text.includes(`docs/${page}.md`), page);
+    assert.ok((text.match(/docs\/screenshots\/[a-z-]+\.png/g) ?? []).length === 6);
+    assert.ok(text.includes('docs/flow.svg') && text.includes('docs/flow-mobile.svg'));
+    assert.doesNotMatch(text, /Known limits|Not tested|not tested/);
+  });
+
+  test('the CI workflow runs the install check as its own job', async () => {
+    const { readFileSync, existsSync } = await import('node:fs');
+    const path = new URL('../.github/workflows/ci.yml', import.meta.url);
+    if (!existsSync(path)) return;
+    const ci = readFileSync(path, 'utf8');
+    assert.match(ci, /name: integration \(fresh Next app\)/);
+    assert.match(ci, /npx tsx scripts\/check-install\.ts/);
+  });
+});

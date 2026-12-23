@@ -1,0 +1,189 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The state of the app runs the same tests against memory and against Postgres (tests/state.test.ts).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: web_call_button_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d web_call_button_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run lint:prose
+      - name: Tests, with the Postgres half of the state tests
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/web_call_button_test
+      - run: npm run audit:deps
+      - run: npm run build
+
+  # The browser suite: the offline demo (the app built for the mock, and the mock of Sent) driven through Chrome (Chromium) with Playwright and a fake
+  # microphone, by the owner's decision. It places simulated calls only. It uses no secret and calls no real service.
+  e2e:
+    name: e2e (chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chrome-${{ steps.playwright.outputs.version }}
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-chrome
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  # A clean Next.js app, made with create-next-app, that follows the README section "Add it to your app" through scripts/check-install.ts: it installs the
+  # packages, copies the files, writes the route files and the page, builds, starts, signs in, loads the page in Chrome with a fake microphone, presses the call
+  # button against the offline mock of Sent, and checks that the callback was asked and answered. It uses no secret and calls no real service.
+  integration:
+    name: integration (fresh Next app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chrome
+        run: npx playwright install --with-deps chromium
+      - name: Follow the README in a clean app
+        run: npx tsx scripts/check-install.ts
+
+  # The image on an amd64 runner: build it, start a container with the settings the app requires and a dummy key (no call to Sent is needed to
+  # start), wait for the container to report healthy, check the architecture, /healthz, the sign in page and that the callback refuses an unsigned
+  # question, then stop it.
+  docker:
+    name: docker (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t web-call-button .
+      - name: Run the container
+        run: |
+          secret="$(printf 'ci-callback-secret-bytes' | base64)"
+          docker run -d --name button -p 3000:3000 \
+            -e SENT_DM_API_KEY=ci-placeholder-key \
+            -e SESSION_SECRET=ci-session-secret-of-at-least-thirty-two-characters \
+            -e 'DEPARTMENTS=[{"id":"sales","label":"Sales","number":"+12125550110","fallbackPhone":"+12125550111"}]' \
+            -e "CALLBACK_SECRET_SALES=$secret" \
+            -e 'APP_USERS=[{"id":"maya","name":"Maya Lindqvist","role":"customer","passphrase":"ci-passphrase-value"}]' \
+            web-call-button
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' button)
+            echo "health: $state"
+            [ "$state" = healthy ] && break
+            sleep 3
+          done
+          [ "$state" = healthy ]
+      - name: Check architecture, health, the sign in page and the callback
+        run: |
+          arch=$(docker exec button uname -m)
+          echo "architecture: $arch"
+          [ "$arch" = x86_64 ]
+          curl --fail --silent --show-error http://localhost:3000/healthz
+          echo
+          curl --fail --silent --show-error --output /dev/null --write-out 'sign in page: %{http_code}\n' http://localhost:3000/sign-in
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"type":"call.request","version":"1","callId":"call_ci","number":"+12125550110","direction":"outbound"}' http://localhost:3000/voice/callback)
+          echo "unsigned callback question: $code"
+          [ "$code" = 401 ]
+      - name: Show the log and stop the container
+        if: always()
+        run: |
+          docker logs button || true
+          docker stop button || true
+
+  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile. The full suite stays on Chrome. WebKit with an iPhone viewport
+  # approximates Safari on iOS and is not a real iPhone. This job does not retry, so a flaky test fails it instead of passing on a second try.
+  e2e-engines:
+    name: e2e (firefox and webkit smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Smoke tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: engines
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-engines
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
