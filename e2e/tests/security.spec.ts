@@ -39,7 +39,7 @@ test.describe('response headers', () => {
   });
 
   test('the browser agrees: the page may use the microphone and may not use the camera', async ({ as, browserName }) => {
-    test.skip(browserName === 'firefox', 'Firefox has no document.permissionsPolicy to ask; the header test above pins the value, and Chrome and WebKit ask the browser');
+    test.skip(browserName !== 'chromium', 'Only Chrome has document.permissionsPolicy to ask; the header test above pins the value in every engine');
     const { page } = await as('maya');
     await page.goto('/');
     const allowed = await page.evaluate(() => {

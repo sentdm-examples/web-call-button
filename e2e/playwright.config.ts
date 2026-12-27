@@ -34,8 +34,8 @@ export default defineConfig({
   expect: { timeout: 10_000 * factor },
   fullyParallel: true,
   forbidOnly: ci,
-  // The engines group does not retry: a test that fails there fails the job, so a flake cannot hide. Chrome retries once on CI.
-  retries: ci && GROUP !== 'engines' ? 1 : 0,
+  // Only the Chrome group retries, once on CI. The Firefox, WebKit and smoke groups do not: a test that fails there fails the job, so a flake cannot hide.
+  retries: ci && GROUP === 'all' ? 1 : 0,
   workers: ci ? 3 : undefined,
   reporter: ci ? [['github'], ['list'], ['html', { open: 'never', outputFolder: './playwright-report' }], ['json', { outputFile: './test-results/results.json' }]] : [['list'], ['html', { open: 'never', outputFolder: './playwright-report' }], ['json', { outputFile: './test-results/results.json' }]],
   use: {

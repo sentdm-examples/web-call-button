@@ -52,7 +52,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await auditBoth(page, 'the 404 page');
   });
 
-  test('the focus ring is visible on every control of the call page and the sign in page', async ({ as, fresh }) => {
+  test('the focus ring is visible on every control of the call page and the sign in page', async ({ as, fresh, browserName }) => {
+    test.skip(browserName === 'webkit', 'The test moves the focus with the Tab key, which does not reach links and buttons in WebKit, as in Safari on macOS by default');
     const nobody = await fresh();
     await nobody.page.goto('/sign-in');
     await hydrated(nobody.page);
