@@ -15,7 +15,7 @@ export class ActivityLog {
   constructor(private readonly limit = 50) {}
 
   record(entry: ActivityEntry): void {
-    this.entries = [entry, ...this.entries].slice(0, this.limit);
+    this.entries = [entry, ...this.entries.filter((e) => e.callId !== entry.callId)].slice(0, this.limit);
   }
 
   list(department?: string): ActivityEntry[] {

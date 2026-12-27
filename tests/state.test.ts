@@ -136,6 +136,21 @@ for (const store of stores) {
       assert.deepEqual(await state.activity('billing'), []);
     });
 
+    test('a call id asked about twice keeps one entry, the newest decision, at the top', async () => {
+      const asked = (callId: string, at: number) => ({ ...entry(at), callId });
+      await state.recordActivity(asked('call_twice', 1_000));
+      await state.recordActivity(asked('call_once', 1_001));
+      await state.recordActivity({ ...asked('call_twice', 1_002), outcome: 'fallback', detail: 'The fallback phone rings.' });
+      const list = await state.activity();
+      assert.deepEqual(
+        list.slice(0, 2).map((e) => e.callId),
+        ['call_twice', 'call_once'],
+      );
+      assert.equal(list.filter((e) => e.callId === 'call_twice').length, 1);
+      assert.equal(list[0]?.outcome, 'fallback');
+      assert.equal(list[0]?.at, 1_002);
+    });
+
     test('an attempt is allowed up to the limit in a window, per key and per bucket, and the window starts again', async () => {
       const first = [];
       for (let i = 0; i < 5; i++) first.push(await state.allow('b1', 'k', 3, 1000, 10_000 + i));

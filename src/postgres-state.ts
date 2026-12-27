@@ -127,14 +127,12 @@ export class PostgresState implements State {
 
   async recordActivity(entry: ActivityEntry): Promise<void> {
     await this.schema();
-    await this.pool.query('INSERT INTO web_call_activity (at, call_id, department, direction, outcome, detail) VALUES ($1, $2, $3, $4, $5, $6)', [
-      entry.at,
-      entry.callId,
-      entry.department,
-      entry.direction,
-      entry.outcome,
-      entry.detail,
-    ]);
+    // A question that Sent asks again (a retry, or a replay inside the signature window) has the call id of the first. The list keeps one entry per call: the newest decision.
+    await this.pool.query(
+      `WITH gone AS (DELETE FROM web_call_activity WHERE call_id = $2)
+       INSERT INTO web_call_activity (at, call_id, department, direction, outcome, detail) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [entry.at, entry.callId, entry.department, entry.direction, entry.outcome, entry.detail],
+    );
     // Older entries are deleted now and then. A list is always cut to the newest 50 when it is read.
     if (++this.recorded % 10 === 0) await this.pool.query('DELETE FROM web_call_activity WHERE id NOT IN (SELECT id FROM web_call_activity ORDER BY id DESC LIMIT $1)', [ACTIVITY_LIMIT]);
   }

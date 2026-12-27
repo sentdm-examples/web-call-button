@@ -145,6 +145,28 @@ test.describe('who may call the API', () => {
     expect(answer.headers()['set-cookie']).toBeUndefined();
     await api.dispose();
   });
+
+  test('guessing at one user from a new forwarded address each time is stopped after thirty attempts', async ({ playwright, problems }) => {
+    problems.allow(/./);
+    const user = `ghost${randomBytes(3).toString('hex')}`;
+    const statuses: number[] = [];
+    for (let n = 0; n < 32; n++) {
+      const api = await AppApi.anonymous(playwright, { 'x-forwarded-for': freshAddress() });
+      statuses.push((await api.post('/api/session', { userId: user, passphrase: 'wrong-passphrase' })).status);
+      await api.dispose();
+    }
+    expect(statuses.slice(0, 30).every((status) => status === 401)).toBe(true);
+    expect(statuses.slice(30)).toEqual([429, 429]);
+  });
+
+  test('a cookie that is not valid percent encoding is no session, on the API and on the pages, and never an error', async ({ playwright, problems }) => {
+    problems.allow(/./);
+    const api = await AppApi.anonymous(playwright, { cookie: 'wcb_session=%E0%A4%A' });
+    expect((await api.get('/api/session')).body).toEqual({ user: null });
+    expect((await api.get('/api/departments')).status).toBe(401);
+    for (const path of ['/', '/agent', '/sign-in']) expect((await api.get(path)).status, path).toBeLessThan(500);
+    await api.dispose();
+  });
 });
 
 test.describe('a request from another site', () => {

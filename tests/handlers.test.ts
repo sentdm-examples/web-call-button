@@ -126,6 +126,26 @@ describe('sign in', () => {
     assert.equal((await attempt('198.51.100.5, 10.0.0.250')).status, 429);
   });
 
+  test('a script that sends a new x-forwarded-for with every guess is stopped by the limit per user', async () => {
+    const t = createTestApp();
+    const guess = (n: number) => t.app.signIn(signInRequest({ userId: 'maya', passphrase: `wrong-passphrase-${n}` }, { 'x-forwarded-for': `203.0.113.${n}` }));
+    for (let n = 1; n <= 30; n++) assert.equal((await guess(n)).status, 401, `guess ${n}`);
+    const limited = await guess(31);
+    assert.equal(limited.status, 429);
+    assert.deepEqual(await limited.json(), { error: 'Too many attempts. Wait a few minutes and try again.' });
+    assert.equal((await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { 'x-forwarded-for': '203.0.113.200' }))).status, 429, 'the right passphrase too');
+    assert.equal((await t.app.signIn(signInRequest({ userId: 'omar', passphrase: DEMO_PASSPHRASE }, { 'x-forwarded-for': '203.0.113.201' }))).status, 200, 'another user is not affected');
+    t.clock.now += 600_000;
+    assert.equal((await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { 'x-forwarded-for': '203.0.113.202' }))).status, 200, 'ten minutes later');
+  });
+
+  test('a session cookie that is not valid percent encoding is no session and not an error', async () => {
+    const t = createTestApp();
+    const response = t.app.me(request('/api/session', { cookie: `${SESSION_COOKIE}=%E0%A4%A` }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { user: null });
+  });
+
   test('a cross-origin request is refused with 403 before the passphrase is looked at', async () => {
     const t = createTestApp();
     const response = await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, ORIGIN_EVIL));

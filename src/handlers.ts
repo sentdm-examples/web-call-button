@@ -74,7 +74,11 @@ export function createApp(deps: AppDeps) {
       const userId = typeof body?.userId === 'string' ? body.userId.trim().toLowerCase() : '';
       const passphrase = typeof body?.passphrase === 'string' ? body.passphrase : '';
       const address = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
-      if (!(await state.allow('signin', `${address}:${userId}`, 10, 60_000, now()))) return fail(429, 'Too many attempts. Wait a minute and try again.');
+      // Two counters: one per address and user, and one per user alone. The address is read from a header that a client can set, so the first alone
+      // would let a script guess a passphrase from a new "address" each time. The keys are cut so that a huge body cannot make a huge key.
+      const attempt = userId.slice(0, 64);
+      if (!(await state.allow('signin', `${address.slice(0, 64)}:${attempt}`, 10, 60_000, now()))) return fail(429, 'Too many attempts. Wait a minute and try again.');
+      if (!(await state.allow('signin-user', attempt, 30, 600_000, now()))) return fail(429, 'Too many attempts. Wait a few minutes and try again.');
       const user = config.users.find((u) => u.id === userId);
       // The same answer for an unknown user and a wrong passphrase.
       const ok = user ? equalText(user.passphrase, passphrase) : equalText('x'.repeat(12), passphrase);

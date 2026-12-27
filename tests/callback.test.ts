@@ -296,13 +296,24 @@ describe('the activity log', () => {
 
   test('the log has no phone number, name or identity of the caller', async () => {
     const t = setup();
-    await ask(t, question());
-    await ask(t, question({ direction: 'inbound', from: { kind: 'number', number: '+12125550150' }, to: { kind: 'number', number: SALES.number } }));
-    await ask(t, question({ to: { kind: 'number', number: '+12125550177' } }));
+    await ask(t, question({ callId: 'call_a' }));
+    await ask(t, question({ callId: 'call_b', direction: 'inbound', from: { kind: 'number', number: '+12125550150' }, to: { kind: 'number', number: SALES.number } }));
+    await ask(t, question({ callId: 'call_c', to: { kind: 'number', number: '+12125550177' } }));
     const text = JSON.stringify(t.activity.list());
     assert.doesNotMatch(text, /\+\d{6,}/);
     assert.doesNotMatch(text, /maya|c-maya/);
     assert.equal(t.activity.list().length, 3);
+  });
+
+  test('a question that Sent asks again, with the same call id, is logged once, as the newest decision', async () => {
+    const t = setup();
+    await ask(t, question({ callId: 'call_again' }));
+    t.presence.heartbeat('sam', 'sales', t.clock.now);
+    await ask(t, question({ callId: 'call_other' }));
+    await ask(t, question({ callId: 'call_again', to: { kind: 'user', identity: 'a-sam' } }));
+    const entries = t.activity.list();
+    assert.deepEqual(entries.map((entry) => entry.callId), ['call_again', 'call_other']);
+    assert.equal(entries[0]?.outcome, 'agent');
   });
 
   test('an inbound question is logged as inbound', async () => {

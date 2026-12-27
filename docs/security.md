@@ -23,7 +23,7 @@ A question is verified over its raw bytes with the number's own secret, a consta
 
 ## Sessions
 
-A session is an HMAC signed cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on https, eight hours). Sign in is limited to ten attempts a minute per address and user, and an unknown user and a wrong passphrase get the same message.
+A session is an HMAC signed cookie (`HttpOnly`, `SameSite=Lax`, `Secure` on https, eight hours). Sign in is limited to ten attempts a minute per address and user, and to thirty attempts in ten minutes per user whatever the address, because the address comes from a header that a client can set. An unknown user and a wrong passphrase get the same message. A cookie that is not valid percent encoding is no session.
 
 ## Headers
 
@@ -31,4 +31,4 @@ Every page carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, a referrer
 
 ## Not covered
 
-A Content Security Policy, two factor sign in, an audit trail, per instance rate limits, and a shared presence store. The sign in is a stand in for the host app's own.
+A Content Security Policy, two factor sign in and an audit trail. The rate limits and the list of who is online live in the memory of one process unless `DATABASE_URL` is set, which shares them between instances. The sign in is a stand in for the host app's own.

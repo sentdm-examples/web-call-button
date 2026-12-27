@@ -110,4 +110,9 @@ describe('cookies', () => {
   test('readCookie takes the first of two cookies with one name', () => {
     assert.equal(readCookie('a=1; a=2', 'a'), '1');
   });
+
+  test('readCookie treats a value that is not valid percent encoding as no cookie, and still reads the others', () => {
+    assert.equal(readCookie(`${SESSION_COOKIE}=%E0%A4%A`, SESSION_COOKIE), undefined);
+    assert.equal(readCookie(`${SESSION_COOKIE}=%; b=2`, 'b'), '2');
+  });
 });
