@@ -46,7 +46,7 @@ done
 cp ../web-call-button/app/globals.css app/web-call-button.css
 ```
 
-`src/` is the server side. `public/sw.js` is the service worker that delivers calls to an agent's browser. `app/web-call-button.css` styles the pages shown here: replace it with your own. The app needs the `@/*` import alias that `create-next-app` sets.
+`src/` is the server side. `public/sw.js` is the service worker that delivers calls to an agent's browser. `app/web-call-button.css` styles the pages shown here: replace it with your own. The app needs the `@/*` import alias that `create-next-app` sets. Next.js 16 builds with Turbopack, which cannot bundle the Node entry of a package that the SDK depends on, so add `turbopack: { resolveAlias: { pubnub: 'pubnub/dist/web/pubnub.min.js' } }` to the config object in `next.config.ts`.
 
 **2. Set the environment** in `.env.local`:
 
@@ -54,11 +54,11 @@ cp ../web-call-button/app/globals.css app/web-call-button.css
 | --- | --- |
 | `SENT_DM_API_KEY` | Your API key, from the API keys page of the Sent dashboard. It stays on the server. |
 | `DEPARTMENTS` | A JSON list of `{ "id", "label", "number", "fallbackPhone" }`. `number` is a voice number of your account, `fallbackPhone` is optional. |
-| `CALLBACK_SECRET_SALES` | The callback secret of the Sales number. Step 3 prints it once. Use `CALLBACK_SECRET_<ID>` for each department. |
+| `CALLBACK_SECRET_SALES` | The callback secret of the Sales number. Leave it out for now: step 3 prints it once, and you add it then. Use `CALLBACK_SECRET_<ID>` for each department. |
 | `APP_USERS` | A JSON list of `{ "id", "name", "role", "department", "passphrase" }` for the sign in that comes with the code. To use your own sign in, replace `readSession` in `src/handlers.ts`. |
 | `SESSION_SECRET` | At least 32 characters, from `openssl rand -base64 48`. |
 
-**3. Turn calls on for a number** and point its callback at your address, which must be public and https. `enable` prints the callback secret of each number once: put it in `.env.local`.
+**3. Turn calls on for a number** and point its callback at your address, which must be public and https. `enable` prints the callback secret of each number once: put it in `.env.local`. Run `test` once the app answers at that address with the routes of step 4: it asks Sent to send each callback a signed test question.
 
 ```bash
 npm pkg set scripts.setup:number="tsx --env-file=.env.local scripts/setup.ts"

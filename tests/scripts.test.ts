@@ -106,6 +106,19 @@ describe('scripts/setup.ts against the mock', () => {
       assert.equal(lines(tested.stdout).filter((line) => line.endsWith('  ok')).length, 3);
     });
 
+    test('the first run works before any callback secret is in the environment, as the README orders the steps', async () => {
+      const { CALLBACK_SECRET_SALES: _s, CALLBACK_SECRET_SUPPORT: _p, CALLBACK_SECRET_BILLING: _b, ...first } = env;
+      const address = `http://localhost:${new URL(callback.url).port}`;
+      const ran = await run('scripts/setup.ts', ['enable', address], first);
+      assert.equal(ran.code, 0, ran.stderr);
+      assert.match(ran.stdout, new RegExp(`CALLBACK_SECRET_SALES=${(secrets['+12125550110'] as string).replace(/\+/g, '\\+')}`));
+      for (const command of ['status', 'test']) assert.equal((await run('scripts/setup.ts', [command], first)).code, 0, command);
+      const unreadable = await run('scripts/setup.ts', ['status'], { ...first, DEPARTMENTS: '{not json' });
+      assert.equal(unreadable.code, 1);
+      assert.match(unreadable.stderr, /DEPARTMENTS is not valid JSON/);
+      assert.doesNotMatch(unreadable.stderr, /\n\s+at /, 'a sentence, not a stack trace');
+    });
+
     test('a bad command exits 2 with the list of commands', async () => {
       for (const args of [['nonsense'], [], ['STATUS'], ['--help']]) {
         const ran = await run('scripts/setup.ts', args, env);

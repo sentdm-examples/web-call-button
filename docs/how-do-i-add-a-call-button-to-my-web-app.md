@@ -35,6 +35,7 @@ Registering from the click matters. The first `register()` asks the browser for 
 - A secure context. The browser hides the microphone and the service worker over plain http, except on `localhost`. The button shows a notice when the page is not secure.
 - A microphone. A refused or missing microphone ends with the code `MEDIA_PERMISSION_DENIED` and no call is placed.
 - `public/sw.js` served from the same origin.
+- The `pubnub` alias in `next.config.ts` that step 1 of the README gives. Without it the Next.js 16 build stops on a Node only file of a dependency of the SDK, and the same error shows in `next dev`.
 
 ## What to change in your own app
 

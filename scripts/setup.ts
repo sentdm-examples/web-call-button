@@ -10,8 +10,22 @@ import { loadConfig } from '../src/config';
 import { createNumberAdmin } from '../src/sent';
 
 const [command, address] = process.argv.slice(2);
-const config = loadConfig({ ...process.env, VOICE_MODE: process.env.VOICE_MODE ?? 'live' });
-const admin = createNumberAdmin({ apiKey: config.apiKey, profileId: config.profileId, ...(process.env.SENT_BASE_URL ? { baseURL: process.env.SENT_BASE_URL } : {}) });
+
+// Reading and setting numbers needs no callback secret, and `enable` is what prints it for the first time. A secret that is not set yet gets a
+// placeholder here, so that the first run of the setup does not stop on the setting that it is there to fill in.
+function envForSetup(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const filled: NodeJS.ProcessEnv = { ...env, VOICE_MODE: env.VOICE_MODE ?? 'live' };
+  try {
+    const listed: unknown = JSON.parse(env.DEPARTMENTS ?? '');
+    for (const entry of Array.isArray(listed) ? listed : []) {
+      const id = typeof entry === 'object' && entry !== null && 'id' in entry && typeof entry.id === 'string' ? entry.id.toUpperCase() : '';
+      if (id !== '' && (filled[`CALLBACK_SECRET_${id}`] ?? '').trim() === '') filled[`CALLBACK_SECRET_${id}`] = 'not-set-yet';
+    }
+  } catch {
+    // DEPARTMENTS is not JSON: loadConfig says so.
+  }
+  return filled;
+}
 
 const callbackFor = (base: string | undefined): string => {
   if (!base) throw new Error('Give the public address of the app, for example https://calls.example.com');
@@ -25,6 +39,8 @@ async function main() {
     console.log('Use one of: status, enable <url>, callback <url>, test');
     process.exit(2);
   }
+  const config = loadConfig(envForSetup(process.env));
+  const admin = createNumberAdmin({ apiKey: config.apiKey, profileId: config.profileId, ...(process.env.SENT_BASE_URL ? { baseURL: process.env.SENT_BASE_URL } : {}) });
   for (const d of config.departments) {
     process.stdout.write(`${d.label.padEnd(10)} ${d.number}  `);
     if (command === 'status') {

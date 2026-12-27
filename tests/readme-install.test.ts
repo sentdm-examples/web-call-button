@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { AGENT_PAGE, COPY, DEV_PACKAGES, PACKAGES, PAGE, ROUTE_API, ROUTE_CALLBACK, readme, SETUP_SCRIPT, STYLES } from '../scripts/check-install';
+import { readFileSync } from 'node:fs';
+import { AGENT_PAGE, COPY, DEV_PACKAGES, PACKAGES, PAGE, PUBNUB_ALIAS, ROUTE_API, ROUTE_CALLBACK, readme, SETUP_SCRIPT, STYLES } from '../scripts/check-install';
 
 // scripts/check-install.ts follows the README section "Add it to your app" in a clean Next.js app. These tests keep the two in step: what the script copies and
 // writes is what the README says, word for word.
@@ -30,6 +31,11 @@ describe('the README steps and the install check', () => {
     assert.ok(loop, 'the copy loop is in the README');
     assert.deepEqual(loop.split(' '), COPY);
     assert.ok(text.includes(`cp ../web-call-button/${STYLES.from} ${STYLES.to}`));
+  });
+
+  test('step 1 gives the Turbopack alias for pubnub that the install check builds with, and that the demo config has', () => {
+    assert.ok(text.includes(`\`${PUBNUB_ALIAS}\``));
+    assert.ok(readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8').includes("pubnub: 'pubnub/dist/web/pubnub.min.js'"));
   });
 
   test('step 3 adds the script the check adds', () => {

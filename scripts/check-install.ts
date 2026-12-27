@@ -76,6 +76,21 @@ export default function Page() {
 }
 `;
 
+// Step 1: the one setting Next.js 16 needs for the SDK. Turbopack cannot bundle the Node entry of pubnub, a dependency of the SDK, so the browser build is named.
+export const PUBNUB_ALIAS = "turbopack: { resolveAlias: { pubnub: 'pubnub/dist/web/pubnub.min.js' } }";
+
+// The config of a real app: what create-next-app wrote, plus the alias. The first build runs with it and the real SDK, so a missing alias fails here.
+const REAL_CONFIG = `import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  ${PUBNUB_ALIAS},
+};
+
+export default nextConfig;
+`;
+
 // Only for the offline check: the simulated SDK and the alias that swaps it in. A real app has neither.
 const MOCK_CONFIG = `import type { NextConfig } from 'next';
 
@@ -83,7 +98,8 @@ const mock = process.env.VOICE_MODE === 'mock';
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  turbopack: { resolveAlias: mock ? { '@sentdm/voice-client': './lib/sim/voice-client.ts' } : {} },
+  partialPrefetching: true,
+  turbopack: { resolveAlias: { pubnub: 'pubnub/dist/web/pubnub.min.js', ...(mock ? { '@sentdm/voice-client': './lib/sim/voice-client.ts' } : {}) } },
 };
 
 export default nextConfig;
@@ -140,6 +156,10 @@ async function main() {
     writeFileSync(join(app, 'app/page.tsx'), PAGE);
     mkdirSync(join(app, 'app/agent'), { recursive: true });
     writeFileSync(join(app, 'app/agent/page.tsx'), AGENT_PAGE);
+
+    step('Step 1: the real SDK builds with the alias of the README');
+    writeFileSync(join(app, 'next.config.ts'), REAL_CONFIG);
+    run('npm', ['run', 'build'], app, { NEXT_TELEMETRY_DISABLED: '1' });
 
     step('Offline only: the simulated SDK and the mock of Sent');
     mkdirSync(join(app, 'lib/sim'), { recursive: true });
