@@ -162,16 +162,25 @@ test.describe('the voice token', () => {
     await hangUpButton(page).click();
   });
 
-  test('a customer who signed out in another tab cannot call: the token is refused and no call is placed', async ({ as, problems }) => {
+  test('a customer who signed out in another tab cannot call: the page says the sign in has ended, and no call is placed', async ({ as, problems }) => {
     problems.allow(/HTTP 401 POST \/api\/voice-token/);
     const { page, request } = await as('maya');
     await openCustomerHome(page);
     expect((await request.delete('/api/session')).status()).toBe(200);
     await callButton(page, 'sales').click();
-    await expect(callStatus(page)).toHaveText('The call service could not be reached. Check the connection and try again.', within(15_000));
+    await expect(callStatus(page)).toHaveText('Your sign in has ended. Reload the page to sign in again.', within(15_000));
     await expect(callButton(page, 'sales')).toBeEnabled();
     const state = await mock.state();
     expect(state.tokens).toBe(0);
     expect(state.calls).toEqual([]);
+  });
+
+  test('an agent whose sign in ended while the desk is online reads that on the desk', async ({ as, problems }) => {
+    problems.allow(/HTTP 401 (POST \/api\/presence|GET \/api\/activity)/);
+    const { page, request } = await as('theo');
+    await openAgentDesk(page);
+    await goOnline(page);
+    expect((await request.delete('/api/session')).status()).toBe(200);
+    await expect(page.getByTestId('desk-notice')).toHaveText('Your sign in has ended. Reload the page to sign in again.', within(20_000));
   });
 });

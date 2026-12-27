@@ -2,8 +2,8 @@
 
 import { SentVoiceProvider, useActiveCall, useIncomingCall, useSentVoice } from '@sentdm/voice-client-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ActivityEntry, fetchActivity, fetchVoiceToken, sendHeartbeat, sendOffline } from '../lib/client/api';
-import { describeEnd, describeError, formatDuration } from '../lib/client/messages';
+import { type ActivityEntry, fetchActivity, fetchVoiceToken, sendHeartbeat, sendOffline, sessionEnded } from '../lib/client/api';
+import { describeEnd, describeError, formatDuration, SESSION_ENDED } from '../lib/client/messages';
 import { DEFAULT_REGISTER_TIMEOUT_MS, registerProgress, registerWithin, SLOW_AFTER_MS } from '../lib/client/register';
 import { Section } from './Layout';
 import { Pill } from './Pill';
@@ -44,7 +44,11 @@ function Desk({ department, label, timeoutMs }: { department: string; label: str
   // While registered, the server hears from this desk every few seconds. It forgets an agent after 25 seconds of silence.
   useEffect(() => {
     if (!online) return;
-    const beat = () => void sendHeartbeat().catch(() => undefined);
+    // A heartbeat that fails because the sign in ended says so: the server forgets this desk after 25 seconds, and calls go to the fallback phone.
+    const beat = () =>
+      void sendHeartbeat().catch(() => {
+        if (sessionEnded()) setNotice(SESSION_ENDED);
+      });
     beat();
     const timer = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(timer);
@@ -86,7 +90,7 @@ function Desk({ department, label, timeoutMs }: { department: string; label: str
     try {
       await registerWithin(register, timeoutMs);
     } catch (err) {
-      setNotice(describeError(err));
+      setNotice(describeError(err, sessionEnded()));
     } finally {
       clearInterval(ticker);
       setWaited(null);
@@ -111,7 +115,7 @@ function Desk({ department, label, timeoutMs }: { department: string; label: str
       const accepted = await invite.accept();
       accepted.on('disconnected', ({ state: endState, error }) => setNotice(describeEnd(endState, error)));
     } catch (err) {
-      setNotice(describeError(err));
+      setNotice(describeError(err, sessionEnded()));
     }
   }
 

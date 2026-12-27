@@ -39,7 +39,7 @@ export function TextField({ label, value, onChange, name, error, hint, type = 't
       {reveal ? (
         <span className="password-field">
           {input}
-          <button type="button" className="reveal" aria-pressed={shown} aria-label={`Show ${label.toLowerCase()}`} onClick={() => setShown((v) => !v)}>
+          <button type="button" className="reveal" aria-label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`} onClick={() => setShown((v) => !v)}>
             {shown ? 'Hide' : 'Show'}
           </button>
         </span>

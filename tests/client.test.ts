@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { fetchActivity, fetchDepartments, fetchVoiceToken, sendHeartbeat, sendOffline, signIn, signOut } from '../lib/client/api';
+import { fetchActivity, fetchDepartments, fetchRoute, fetchVoiceToken, sendHeartbeat, sendOffline, sessionEnded, signIn, signOut } from '../lib/client/api';
 import { describeEnd, describeError, formatDuration } from '../lib/client/messages';
 
 interface Call {
@@ -121,6 +121,27 @@ describe('the calls to the app routes', () => {
     }) as typeof fetch;
     await assert.rejects(fetchVoiceToken('sales'), { message: 'fetch failed' });
   });
+
+  test('sessionEnded is true after a 401 from the token, route, heartbeat or list routes, and false after the next good answer', async () => {
+    for (const refused of [() => fetchVoiceToken('sales'), () => fetchRoute('sales'), () => sendHeartbeat(), () => fetchDepartments(), () => fetchActivity()]) {
+      reply = json({ error: 'Sign in first.' }, 401);
+      await assert.rejects(refused());
+      assert.equal(sessionEnded(), true);
+      reply = json({ to: 'team-sales', agent: false });
+      await fetchRoute('sales');
+      assert.equal(sessionEnded(), false);
+    }
+  });
+
+  test('a wrong passphrase at sign in, a 403 and a 500 do not count as an ended sign in', async () => {
+    reply = json({ error: 'The user or the passphrase is not right.' }, 401);
+    await assert.rejects(signIn('maya', 'wrong'));
+    reply = json({ error: 'This request did not come from this site.' }, 403);
+    await assert.rejects(fetchRoute('sales'));
+    reply = json({ error: 'Something went wrong.' }, 500);
+    await assert.rejects(fetchVoiceToken('sales'));
+    assert.equal(sessionEnded(), false);
+  });
 });
 
 describe('describeEnd', () => {
@@ -167,6 +188,12 @@ describe('describeError', () => {
 
   test('a plain error keeps its message', () => {
     assert.equal(describeError(new Error('The user or the passphrase is not right.')), 'The user or the passphrase is not right.');
+  });
+
+  test('when the sign in has ended the sentence says so, whatever the SDK reported', () => {
+    const hidden = Object.assign(new Error('The token provider failed to fetch a voice token.'), { code: 'NETWORK' });
+    assert.equal(describeError(hidden, true), 'Your sign in has ended. Reload the page to sign in again.');
+    assert.match(describeError(hidden, false), /could not be reached/);
   });
 });
 

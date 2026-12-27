@@ -75,22 +75,23 @@ test.describe('sign in', () => {
     await expect(page).toHaveURL(`${BASE_URL}/`);
   });
 
-  test('Show passphrase turns the field into text and Hide turns it back, and the button says which it is', async ({ fresh }) => {
+  test('Show passphrase turns the field into text and Hide passphrase turns it back, and the name of the button is its visible text', async ({ fresh }) => {
     const { page } = await fresh();
     await page.goto('/sign-in');
     await hydrated(page);
     const field = page.getByLabel('Passphrase', { exact: true });
-    const toggle = page.getByRole('button', { name: 'Show passphrase' });
     await field.fill(PASSPHRASE);
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(toggle).toHaveText('Show');
-    await toggle.click();
+    const show = page.getByRole('button', { name: 'Show passphrase' });
+    await expect(show).toHaveText('Show');
+    await show.click();
     await expect(field).toHaveAttribute('type', 'text');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveText('Hide');
+    const hide = page.getByRole('button', { name: 'Hide passphrase' });
+    await expect(hide).toHaveText('Hide');
+    await expect(page.getByRole('button', { name: 'Show passphrase' })).toHaveCount(0);
     await expect(field).toHaveValue(PASSPHRASE);
-    await toggle.click();
+    await hide.click();
     await expect(field).toHaveAttribute('type', 'password');
+    await expect(page.getByRole('button', { name: 'Show passphrase' })).toHaveText('Show');
   });
 
   test('the Enter key in the passphrase field submits the form', async ({ fresh }) => {

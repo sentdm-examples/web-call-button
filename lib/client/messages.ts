@@ -13,7 +13,11 @@ export function describeEnd(state: 'completed' | 'failed' | 'busy' | 'noAnswer',
   }
 }
 
-export function describeError(error: unknown): string {
+export const SESSION_ENDED = 'Your sign in has ended. Reload the page to sign in again.';
+
+// `signedOut` is true when the sign in has ended (see `sessionEnded` in api.ts): the SDK hides why a token could not be fetched.
+export function describeError(error: unknown, signedOut = false): string {
+  if (signedOut) return SESSION_ENDED;
   const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : '';
   switch (code) {
     case 'MEDIA_PERMISSION_DENIED':

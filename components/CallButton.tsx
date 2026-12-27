@@ -2,7 +2,7 @@
 
 import { useActiveCall, useSentVoice } from '@sentdm/voice-client-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchRoute } from '../lib/client/api';
+import { fetchRoute, sessionEnded } from '../lib/client/api';
 import { describeEnd, describeError, formatDuration } from '../lib/client/messages';
 import { DEFAULT_REGISTER_TIMEOUT_MS, registerProgress, registerWithin, SLOW_AFTER_MS } from '../lib/client/register';
 import { Pill } from './Pill';
@@ -74,7 +74,7 @@ export function CallButton({ department, label: given, onBusy = () => undefined,
       const placed = await client.connect({ to });
       placed.on('disconnected', ({ state: endState, error }) => setNotice(describeEnd(endState, error)));
     } catch (err) {
-      setNotice(describeError(err));
+      setNotice(describeError(err, sessionEnded()));
       setFailed(true);
     } finally {
       setStarting(false);
