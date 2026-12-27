@@ -2,6 +2,9 @@ import { within } from '../support/env';
 import { expect, test } from '../support/exclusive';
 import { callButton, callStatus, deskCall, goOfflineButton, goOnlineButton, hangUpButton, incomingCall, muteButton, openAgentDesk, openCustomerHome, radio } from '../support/ui';
 
+// Safari on macOS does not Tab to links and buttons unless the user turns that setting on, and WebKit follows it. Chrome and Firefox run these tests.
+test.skip(({ browserName }) => browserName === 'webkit', 'WebKit does not Tab to links and buttons, as Safari on macOS does not by default');
+
 // A call made and answered with the keyboard only, and where the focus goes when the button that was pressed is replaced by others. Without that, the focus
 // falls to the top of the page and a keyboard user has to start again from the skip link.
 test.describe('a call with the keyboard only', () => {

@@ -2,6 +2,10 @@ import { BASE_URL, PASSPHRASE } from '../support/env';
 import { expect, test } from '../support/test';
 import { callButton, deskState, goOnlineButton, hydrated, openAgentDesk, openCustomerHome, radio, signInError } from '../support/ui';
 
+// Safari on macOS does not Tab to links and buttons unless the user turns that setting on, and WebKit follows it, so the order of the stops cannot be
+// walked with the Tab key there. Chrome and Firefox run these tests.
+test.skip(({ browserName }) => browserName === 'webkit', 'WebKit does not Tab to links and buttons, as Safari on macOS does not by default');
+
 // Operation with the keyboard only, the order of the stops, and the accessible names of the controls, read through getByRole. Nothing here places a call.
 // The keyboard walk through a call is in keyboard.exclusive.spec.ts.
 test.describe('the keyboard', () => {

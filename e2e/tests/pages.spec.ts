@@ -35,7 +35,9 @@ test.describe('every page', () => {
     await expect(agent.page.getByRole('region', { name: 'How the last calls were routed' })).toBeVisible();
   });
 
-  test('the skip link is the first stop, shows when it has focus, and moves on to the content', async ({ as }) => {
+  test('the skip link is the first stop, shows when it has focus, and moves on to the content', async ({ as, browserName }) => {
+    // Safari on macOS does not Tab to links by default, and WebKit follows it: the first Tab does not reach the skip link there.
+    test.skip(browserName === 'webkit', 'WebKit does not Tab to links');
     const { page } = await as('maya');
     await openCustomerHome(page);
     await page.keyboard.press('Tab');
