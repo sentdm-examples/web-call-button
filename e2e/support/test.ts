@@ -120,10 +120,14 @@ export const test = base.extend<Fixtures>({
       return session;
     });
     problems.seal();
-    // A closed tab runs no React cleanup, so an agent who is still online is taken offline here and stays out of the next test.
+    // A closed tab runs no React cleanup, so an agent who is still online is taken offline here and stays out of the next test. The browsers are closed first:
+    // a page that is still open can send a heartbeat after the agent was taken offline and put the agent back for up to 25 seconds.
+    for (const session of opened) await session.context.close();
     for (const session of opened) {
-      if (session.user && (AGENTS as readonly string[]).includes(session.user)) await session.request.delete('/api/presence').catch(() => undefined);
-      await session.context.close();
+      if (!session.user || !(AGENTS as readonly string[]).includes(session.user)) continue;
+      const api = await AppApi.fromFile(playwright, session.user);
+      await api.delete('/api/presence').catch(() => undefined);
+      await api.dispose();
     }
   },
 

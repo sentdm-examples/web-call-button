@@ -10,7 +10,8 @@ test.describe('on a phone', () => {
   test('the page asks the browser for a screen sized layout, and the project really is 390 wide with touch', async ({ as }) => {
     const { page } = await as('maya');
     await openCustomerHome(page);
-    expect(await page.evaluate(() => ({ width: window.innerWidth, touch: navigator.maxTouchPoints > 0 }))).toEqual({ width: 390, touch: true });
+    // WebKit reports no touch points for a touch profile, so its coarse pointer and touch events count as well.
+    expect(await page.evaluate(() => ({ width: window.innerWidth, touch: navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window }))).toEqual({ width: 390, touch: true });
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /width=device-width/);
   });
 
