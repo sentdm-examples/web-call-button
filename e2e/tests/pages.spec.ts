@@ -1,6 +1,6 @@
 import { BASE_URL } from '../support/env';
 import { expect, test } from '../support/test';
-import { openAgentDesk, openCustomerHome, signInError } from '../support/ui';
+import { hydrated, openAgentDesk, openCustomerHome, signInError } from '../support/ui';
 
 // What every page has in common: language, title, landmarks, one h1, a skip link that works, and no console errors, page errors or failed requests.
 // The `problems` fixture of support/test.ts fails each of these tests when the page logs an error, throws, or makes a request that fails.
@@ -66,6 +66,7 @@ test.describe('every page', () => {
     problems.allow(/HTTP 401 POST \/api\/session/);
     const { page } = await fresh();
     await page.goto('/sign-in');
+    await hydrated(page);
     await page.getByLabel('User', { exact: true }).fill('maya');
     await page.getByLabel('Passphrase', { exact: true }).fill('wrong wrong');
     await page.getByRole('button', { name: 'Sign in' }).click();
