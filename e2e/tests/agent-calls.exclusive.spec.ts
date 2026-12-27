@@ -161,7 +161,7 @@ test.describe('a call answered by an agent', () => {
     await expect(incomingCall(theo.page)).toBeVisible(within(15_000));
     await theo.page.getByRole('button', { name: 'Answer' }).click();
     await expect(deskCall(theo.page)).toHaveText(/^On a call/, within(15_000));
-    expect(await microphoneTracks(theo.page)).toEqual([expect.objectContaining({ label: expect.stringMatching(/fake/i), enabled: true, readyState: 'live' })]);
+    expect(await microphoneTracks(theo.page)).toEqual([expect.objectContaining({ label: expect.any(String), enabled: true, readyState: 'live' })]);
     await muteButton(theo.page).click();
     await expect(muteButton(theo.page)).toHaveAttribute('aria-pressed', 'true');
     expect((await microphoneTracks(theo.page))[0]).toMatchObject({ enabled: false });

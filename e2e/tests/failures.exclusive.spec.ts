@@ -92,6 +92,8 @@ test.describe('calls that end without a conversation', () => {
 });
 
 test.describe('the microphone', () => {
+  // These start a Chrome of their own, without the fake permission prompt, whatever browser the project runs.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'they start their own Chrome');
   // Chrome's fake permission prompt accepts every request, so a refusal needs a browser started without it.
   async function withoutMicrophone(user: 'maya' | 'dana') {
     const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream'] });

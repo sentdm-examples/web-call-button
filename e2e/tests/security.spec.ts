@@ -282,15 +282,24 @@ test.describe('the callback of the voice numbers', () => {
   });
 });
 
+const FORGED = [
+  ['sam', '/api/presence'],
+  ['maya', '/api/route'],
+  ['maya', '/api/voice-token'],
+  ['maya', '/api/session'],
+].flatMap(([user, path]) => ['text/plain', 'application/x-www-form-urlencoded'].map((enc) => ({ user: user as 'sam' | 'maya', path: path as string, enc })));
+
 test.describe('a form on another site, in a real browser', () => {
   let other: Server;
   let otherUrl = '';
   test.beforeAll(async () => {
+    // The pages are fixed: the request only picks one of them by number, and nothing of the request is written into a page.
+    const pages = FORGED.map(({ path, enc }) => `<form id="f" method="POST" action="${BASE_URL}${path}" enctype="${enc}"><input name="a" value="b"></form><script>document.getElementById('f').submit()</script>`);
     other = createServer((request, response) => {
-      const query = new URL(request.url ?? '/', 'http://other.test').searchParams;
-      response.writeHead(200, { 'content-type': 'text/html' });
+      const page = pages[Number((request.url ?? '').split('/')[1])];
+      response.writeHead(page ? 200 : 404, { 'content-type': 'text/html' });
       // The browser sends the cookie of the app with this post, because another port of the same host is the same site. Only the Origin header tells them apart.
-      response.end(`<form id="f" method="POST" action="${BASE_URL}${query.get('to')}" enctype="${query.get('enc')}"><input name="a" value="b"></form><script>document.getElementById('f').submit()</script>`);
+      response.end(page ?? '');
     });
     await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve));
     const address = other.address();
@@ -298,19 +307,19 @@ test.describe('a form on another site, in a real browser', () => {
   });
   test.afterAll(() => void other.close());
 
-  for (const [user, path] of [['sam', '/api/presence'], ['maya', '/api/route'], ['maya', '/api/voice-token'], ['maya', '/api/session']] as const) {
-    for (const enc of ['text/plain', 'application/x-www-form-urlencoded']) {
-      test(`a ${enc} form post to ${path} from another site answers 403 and changes nothing`, async ({ as, problems }) => {
-        problems.allow(/HTTP 403/);
-        const { context, page } = await as(user);
-        const answered = page.waitForResponse((response) => response.url() === `${BASE_URL}${path}`);
-        await page.goto(`${otherUrl}/?to=${encodeURIComponent(path)}&enc=${encodeURIComponent(enc)}`);
-        expect((await answered).status()).toBe(403);
-        const me = await context.request.get('/api/session');
-        expect((await me.json()).user.id, 'still signed in').toBe(user);
-        const departments = await context.request.get(user === 'maya' ? '/api/departments' : '/api/session');
-        if (user === 'maya') expect(((await departments.json()) as { departments: { online: number }[] }).departments.every((d) => d.online === 0)).toBe(true);
-      });
-    }
-  }
+  FORGED.forEach(({ user, path, enc }, index) => {
+    test(`a ${enc} form post to ${path} from another site answers 403 and changes nothing`, async ({ as, problems }) => {
+      problems.allow(/HTTP 403/);
+      const { context, page } = await as(user);
+      const answered = page.waitForResponse((response) => response.url() === `${BASE_URL}${path}`);
+      await page.goto(`${otherUrl}/${index}`);
+      expect((await answered).status()).toBe(403);
+      const me = await context.request.get('/api/session');
+      expect((await me.json()).user.id, 'still signed in').toBe(user);
+      if (user === 'maya') {
+        const departments = await context.request.get('/api/departments');
+        expect(((await departments.json()) as { departments: { online: number }[] }).departments.every((d) => d.online === 0)).toBe(true);
+      }
+    });
+  });
 });

@@ -63,7 +63,7 @@ test.describe('a call that rings the fallback phone', () => {
     expect(state.dialed.map((entry) => entry.number)).toEqual([DEPARTMENTS.sales.fallbackPhone]);
   });
 
-  test('the fake microphone really is opened, mute disables its track and unmute enables it, and hanging up releases it', async ({ as }) => {
+  test('the fake microphone really is opened, mute disables its track and unmute enables it, and hanging up releases it', async ({ as, browserName }) => {
     const { page } = await as('omar');
     await openCustomerHome(page);
     expect(await microphoneTracks(page)).toEqual([]);
@@ -73,7 +73,8 @@ test.describe('a call that rings the fallback phone', () => {
     const [permission, track, ...others] = await microphoneTracks(page);
     expect(others, 'two streams: one opened to ask for the permission before the route, one for the call').toEqual([]);
     expect(permission, 'the first stream was let go at once').toMatchObject({ readyState: 'ended' });
-    expect(track?.label).toMatch(/fake/i);
+    // Only Chrome names its fake device "Fake"; the other engines name theirs in their own way.
+    if (browserName === 'chromium') expect(track?.label).toMatch(/fake/i);
     expect(track).toMatchObject({ enabled: true, readyState: 'live' });
 
     const mute = muteButton(page);
