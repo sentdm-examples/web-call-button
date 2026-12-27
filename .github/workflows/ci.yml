@@ -187,3 +187,44 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 14
+
+  # The whole browser suite on Firefox, with its fake microphone from the preferences. Firefox cannot emulate a phone, so the phone specs run on Chrome and
+  # on WebKit with an iPhone profile. The job does not retry, so a flaky test fails it.
+  e2e-firefox:
+    name: e2e (firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-firefox-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox
+        run: npx playwright install --with-deps firefox
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: firefox
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-firefox
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14

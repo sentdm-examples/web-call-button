@@ -4,6 +4,7 @@ import { useActiveCall, useSentVoice } from '@sentdm/voice-client-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchRoute, sessionEnded } from '../lib/client/api';
 import { describeEnd, describeError, formatDuration } from '../lib/client/messages';
+import { ensureMicrophone } from '../lib/client/microphone';
 import { DEFAULT_REGISTER_TIMEOUT_MS, registerProgress, registerWithin, SLOW_AFTER_MS } from '../lib/client/register';
 import { Pill } from './Pill';
 import { RollButton } from './Roll';
@@ -70,6 +71,8 @@ export function CallButton({ department, label: given, onBusy = () => undefined,
     try {
       await ensureRegistered();
       // The app says whom to dial: an agent who is up, or the team address when nobody is. Sent rings the user that is dialed.
+      // The microphone first: choosing an agent counts as a ring, and a call that cannot start must not use up that agent's turn.
+      await ensureMicrophone();
       const { to } = await fetchRoute(department);
       const placed = await client.connect({ to });
       placed.on('disconnected', ({ state: endState, error }) => setNotice(describeEnd(endState, error)));

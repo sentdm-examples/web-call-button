@@ -21,6 +21,8 @@ export const SCHEMA = [
     last_seen BIGINT NOT NULL,
     last_rung BIGINT NOT NULL
   )`,
+  // A table made by an earlier version has no `since`: those rows count as online since 0 and the next heartbeat does not change that, which only matters until they leave.
+  `ALTER TABLE web_call_presence ADD COLUMN IF NOT EXISTS since BIGINT NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS web_call_activity (
     id BIGSERIAL PRIMARY KEY,
     at BIGINT NOT NULL,
@@ -42,6 +44,7 @@ interface PresenceRow {
   department: string;
   last_seen: string;
   last_rung: string;
+  since: string;
 }
 
 interface ActivityRow {
@@ -53,7 +56,7 @@ interface ActivityRow {
   detail: string;
 }
 
-const agentOf = (row: PresenceRow): OnlineAgent => ({ userId: row.user_id, department: row.department, lastSeen: Number(row.last_seen), lastRung: Number(row.last_rung) });
+const agentOf = (row: PresenceRow): OnlineAgent => ({ userId: row.user_id, department: row.department, lastSeen: Number(row.last_seen), lastRung: Number(row.last_rung), since: Number(row.since) });
 
 export class PostgresState implements State {
   private ready: Promise<void> | null = null;
@@ -98,7 +101,7 @@ export class PostgresState implements State {
       await client.query('BEGIN');
       // One request at a time changes who is online, so two calls cannot pick the same agent.
       await client.query('SELECT pg_advisory_xact_lock($1)', [PRESENCE_LOCK]);
-      const loaded = (await client.query<PresenceRow>('SELECT user_id, department, last_seen, last_rung FROM web_call_presence')).rows.map(agentOf);
+      const loaded = (await client.query<PresenceRow>('SELECT user_id, department, last_seen, last_rung, since FROM web_call_presence')).rows.map(agentOf);
       const presence = Presence.restore(this.presenceTtlSeconds, loaded);
       const result = work(presence);
       presence.purge(now);
@@ -108,11 +111,11 @@ export class PostgresState implements State {
       if (gone.length > 0) await client.query('DELETE FROM web_call_presence WHERE user_id = ANY($1::text[])', [gone]);
       for (const agent of after.values()) {
         const known = before.get(agent.userId);
-        if (known && known.department === agent.department && known.lastSeen === agent.lastSeen && known.lastRung === agent.lastRung) continue;
+        if (known && known.department === agent.department && known.lastSeen === agent.lastSeen && known.lastRung === agent.lastRung && known.since === agent.since) continue;
         await client.query(
-          `INSERT INTO web_call_presence (user_id, department, last_seen, last_rung) VALUES ($1, $2, $3, $4)
-           ON CONFLICT (user_id) DO UPDATE SET department = EXCLUDED.department, last_seen = EXCLUDED.last_seen, last_rung = EXCLUDED.last_rung`,
-          [agent.userId, agent.department, agent.lastSeen, agent.lastRung],
+          `INSERT INTO web_call_presence (user_id, department, last_seen, last_rung, since) VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (user_id) DO UPDATE SET department = EXCLUDED.department, last_seen = EXCLUDED.last_seen, last_rung = EXCLUDED.last_rung, since = EXCLUDED.since`,
+          [agent.userId, agent.department, agent.lastSeen, agent.lastRung, agent.since],
         );
       }
       await client.query('COMMIT');

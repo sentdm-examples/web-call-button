@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
 import { signPayload } from '../../src/signature';
 import { AppApi, freshAddress } from '../support/api';
 import { BASE_URL, DEPARTMENTS, PASSPHRASE } from '../support/env';
@@ -278,4 +279,37 @@ test.describe('the callback of the voice numbers', () => {
     expect((await anon.send('GET', '/voice/callback')).status).toBe(405);
     expect((await anon.delete('/voice/callback')).status).toBe(405);
   });
+});
+
+test.describe('a form on another site, in a real browser', () => {
+  let other: Server;
+  let otherUrl = '';
+  test.beforeAll(async () => {
+    other = createServer((request, response) => {
+      const query = new URL(request.url ?? '/', 'http://other.test').searchParams;
+      response.writeHead(200, { 'content-type': 'text/html' });
+      // The browser sends the cookie of the app with this post, because another port of the same host is the same site. Only the Origin header tells them apart.
+      response.end(`<form id="f" method="POST" action="${BASE_URL}${query.get('to')}" enctype="${query.get('enc')}"><input name="a" value="b"></form><script>document.getElementById('f').submit()</script>`);
+    });
+    await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve));
+    const address = other.address();
+    otherUrl = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
+  });
+  test.afterAll(() => void other.close());
+
+  for (const [user, path] of [['sam', '/api/presence'], ['maya', '/api/route'], ['maya', '/api/voice-token'], ['maya', '/api/session']] as const) {
+    for (const enc of ['text/plain', 'application/x-www-form-urlencoded']) {
+      test(`a ${enc} form post to ${path} from another site answers 403 and changes nothing`, async ({ as, problems }) => {
+        problems.allow(/HTTP 403/);
+        const { context, page } = await as(user);
+        const answered = page.waitForResponse((response) => response.url() === `${BASE_URL}${path}`);
+        await page.goto(`${otherUrl}/?to=${encodeURIComponent(path)}&enc=${encodeURIComponent(enc)}`);
+        expect((await answered).status()).toBe(403);
+        const me = await context.request.get('/api/session');
+        expect((await me.json()).user.id, 'still signed in').toBe(user);
+        const departments = await context.request.get(user === 'maya' ? '/api/departments' : '/api/session');
+        if (user === 'maya') expect(((await departments.json()) as { departments: { online: number }[] }).departments.every((d) => d.online === 0)).toBe(true);
+      });
+    }
+  }
 });

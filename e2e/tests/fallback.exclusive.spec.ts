@@ -19,10 +19,10 @@ test.describe('a call that rings the fallback phone', () => {
     await recordStatus(page);
     await callButton(page, 'support').click();
 
-    await expect(callStatus(page)).toHaveText('Getting ready to call.');
-    await expect(callStatus(page)).toHaveText('Calling Support. Waiting for someone to pick up.');
-    await expect(callStatus(page)).toHaveText(/^Connected to Support\. 0:0\d$/);
-    await expect(callStatus(page)).toHaveText(/^Connected to Support\. 0:0[2-9]$/, within(10_000));
+    // Nothing here waits for a text that is on screen for a moment: the MutationObserver of recordStatus keeps every text, however briefly it showed, and the
+    // list is compared at the end. A slow machine can delay the test between two steps, and the list still holds each of them.
+    await expect(callStatus(page)).toHaveText(/^Connected to Support\. \d+:\d\d$/, within(15_000));
+    await expect(callStatus(page)).toHaveText(/^Connected to Support\. 0:(0[2-9]|[1-5]\d)$/, within(10_000));
     await expect(hangUpButton(page)).toBeVisible();
     await expect(callButton(page)).toHaveCount(0);
 

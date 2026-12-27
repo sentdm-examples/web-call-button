@@ -36,4 +36,6 @@ export const DEPARTMENTS: Record<DepartmentId, DepartmentInfo> = {
   billing: { id: 'billing', label: 'Billing', number: '+12125550130', fallbackPhone: null, agent: 'theo' },
 };
 
-export const authFile = (user: UserId) => new URL(`../.auth/${user}.json`, import.meta.url).pathname;
+// The saved sessions of a run. They are signed with the secret of the app that run started, so each app port has its own folder and two runs on one machine
+// (for example Chrome and Firefox against two demos) do not overwrite each other's cookies.
+export const authFile = (user: UserId) => new URL(`../.auth/${APP_PORT}/${user}.json`, import.meta.url).pathname;

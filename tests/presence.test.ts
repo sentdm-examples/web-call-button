@@ -65,7 +65,33 @@ describe('Presence', () => {
     assert.deepEqual(order, ['ada', 'lee', 'sam', 'ada', 'lee', 'sam']);
   });
 
-  test('agents who were never rung are taken in id order', () => {
+  test('agents who were never rung are taken in the order they came online, and by id only when they came online together', () => {
+    const presence = new Presence(100);
+    presence.heartbeat('zed', 'sales', 0);
+    presence.heartbeat('amy', 'sales', 5);
+    presence.heartbeat('bob', 'sales', 5);
+    presence.heartbeat('zed', 'sales', 20);
+    presence.heartbeat('amy', 'sales', 20);
+    assert.deepEqual(ids(presence.online('sales', 20)), ['zed', 'amy', 'bob'], 'later heartbeats do not move anyone');
+    assert.equal(presence.pick('sales', 21)?.userId, 'zed');
+    assert.equal(presence.pick('sales', 22)?.userId, 'amy');
+    assert.equal(presence.pick('sales', 23)?.userId, 'bob');
+    assert.equal(presence.pick('sales', 24)?.userId, 'zed');
+  });
+
+  test('an agent who left and came back, or moved to another department, counts as online from then on', () => {
+    const presence = new Presence(100);
+    presence.heartbeat('zed', 'sales', 0);
+    presence.heartbeat('amy', 'sales', 1);
+    presence.remove('zed');
+    presence.heartbeat('zed', 'sales', 2);
+    assert.deepEqual(ids(presence.online('sales', 2)), ['amy', 'zed']);
+    presence.heartbeat('amy', 'support', 3);
+    presence.heartbeat('amy', 'sales', 4);
+    assert.deepEqual(ids(presence.online('sales', 4)), ['zed', 'amy']);
+  });
+
+  test('agents who were never rung are taken in id order when they came online together', () => {
     const presence = new Presence(100);
     presence.heartbeat('zed', 'sales', 0);
     presence.heartbeat('amy', 'sales', 0);

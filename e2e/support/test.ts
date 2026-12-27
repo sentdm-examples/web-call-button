@@ -49,8 +49,20 @@ declare global {
   }
 }
 
-const RECORD_STREAMS = () => {
+const RECORD_STREAMS = (synthetic: boolean) => {
   window.__streams = [];
+  if (synthetic) {
+    // WebKit has no fake microphone: the page gets a stream from an oscillator, so a simulated call can open and release a real audio track.
+    const generate = async () => {
+      const context = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      const oscillator = context.createOscillator();
+      const destination = context.createMediaStreamDestination();
+      oscillator.connect(destination);
+      oscillator.start();
+      return destination.stream;
+    };
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: generate, enumerateDevices: async () => [], addEventListener() {}, removeEventListener() {} }, configurable: true });
+  }
   const devices = navigator.mediaDevices;
   if (!devices?.getUserMedia) return;
   const original = devices.getUserMedia.bind(devices);
@@ -91,12 +103,12 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
 
-  as: async ({ browser, playwright, problems, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, permissions, colorScheme }, use) => {
+  as: async ({ browser, browserName, playwright, problems, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, permissions, colorScheme }, use) => {
     const opened: Session[] = [];
     const { found, isSealed } = problems as unknown as { found: string[]; isSealed: () => boolean };
     await use(async (user) => {
       const context = await browser.newContext({ baseURL: BASE_URL, storageState: authFile(user), viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, colorScheme, ...(permissions ? { permissions } : {}) });
-      await context.addInitScript(RECORD_STREAMS);
+      await context.addInitScript(RECORD_STREAMS, browserName === 'webkit');
       context.on('page', (created) => watch(created, found, isSealed));
       const page = await context.newPage();
       const session = { user, context, page, request: context.request };
@@ -111,12 +123,12 @@ export const test = base.extend<Fixtures>({
     }
   },
 
-  fresh: async ({ browser, problems, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, permissions, colorScheme }, use) => {
+  fresh: async ({ browser, browserName, problems, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, permissions, colorScheme }, use) => {
     const contexts: BrowserContext[] = [];
     const { found, isSealed } = problems as unknown as { found: string[]; isSealed: () => boolean };
     await use(async () => {
       const context = await browser.newContext({ baseURL: BASE_URL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, colorScheme, ...(permissions ? { permissions } : {}) });
-      await context.addInitScript(RECORD_STREAMS);
+      await context.addInitScript(RECORD_STREAMS, browserName === 'webkit');
       // Sign ins from this browser come from an address of their own, so that the sign in limit of one test does not reach another.
       await context.route('**/api/session', (route) => route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': freshAddress() } }));
       contexts.push(context);

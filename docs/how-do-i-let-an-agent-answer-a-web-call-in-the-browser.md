@@ -16,7 +16,7 @@ const call = await invite.accept();
 
 ## The server side
 
-[`src/presence.ts`](../src/presence.ts) lists agents by department. An agent counts as online for 25 seconds after the last heartbeat. When a call needs an agent, `Presence.pick` takes the one who was rung longest ago, so calls spread across the agents of a department. A closed tab drops out of the list after the time to live.
+[`src/presence.ts`](../src/presence.ts) lists agents by department. An agent counts as online for 25 seconds after the last heartbeat. When a call needs an agent, `Presence.pick` takes the one who was rung longest ago, so calls spread across the agents of a department. An agent who was never rung has waited since going online, so agents who were never rung are taken in the order they came online, and by user id only when they came online together. A closed tab drops out of the list after the time to live.
 
 ## What the agent sees
 

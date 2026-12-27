@@ -8,6 +8,8 @@ export interface OnlineAgent {
   lastSeen: number;
   // When the callback last sent a call to this agent. The agent who has waited longest is rung first.
   lastRung: number;
+  // When this agent went online in this department. Agents who were never rung are taken in the order they came online.
+  since: number;
 }
 
 export class Presence {
@@ -31,7 +33,7 @@ export class Presence {
 
   heartbeat(userId: string, department: string, now: number): void {
     const known = this.agents.get(userId);
-    this.agents.set(userId, { userId, department, lastSeen: now, lastRung: known?.lastRung ?? 0 });
+    this.agents.set(userId, { userId, department, lastSeen: now, lastRung: known?.lastRung ?? 0, since: known && known.department === department ? known.since : now });
   }
 
   remove(userId: string): void {
@@ -44,7 +46,7 @@ export class Presence {
 
   online(department: string, now: number): OnlineAgent[] {
     this.purge(now);
-    return [...this.agents.values()].filter((agent) => agent.department === department).sort((a, b) => a.lastRung - b.lastRung || a.userId.localeCompare(b.userId));
+    return [...this.agents.values()].filter((agent) => agent.department === department).sort((a, b) => a.lastRung - b.lastRung || a.since - b.since || a.userId.localeCompare(b.userId));
   }
 
   // Takes the agent who has waited longest and records that this agent was rung.

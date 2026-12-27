@@ -303,12 +303,12 @@ Sent returns the secret that signs a number's callback when the callback is set 
 
 ## Testing
 
-- `npm test`: 562 unit and integration tests pass. The state of the app (who is online, the routing list, the rate limits) runs the same tests against memory and against Postgres, and against two app instances that share one database. They include the real callback served over http and called by the mock of Sent with signed questions, every routing case, the signature check with a published vector, and guards that fail on a real phone number, a key or a secret in the tree.
-- Playwright on Chrome: 171 tests pass in CI, none retried, at desktop width and at 390 by 844 with touch. A fake microphone places simulated calls, and every page and state gets an axe scan (no rule switched off), keyboard checks and accessibility tree checks. The demo and these suites use a simulated SDK and a mock of Sent.
-- Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
+- `npm test`: 570 unit and integration tests pass. The state of the app (who is online, the routing list, the rate limits) runs the same tests against memory and against Postgres, and against two app instances that share one database. They include the real callback served over http and called by the mock of Sent with signed questions, every routing case, the signature check with a published vector, and guards that fail on a real phone number, a key or a secret in the tree.
+- Playwright on Chrome: 180 tests pass in CI, none retried, at desktop width and at 390 by 844 with touch. A fake microphone places simulated calls, and every page and state gets an axe scan (no rule switched off), keyboard checks and accessibility tree checks. The demo and these suites use a simulated SDK and a mock of Sent.
+- Firefox runs the whole browser suite in CI as `e2e (firefox)` with no retries. WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset.
 - A copy deployed to Vercel with a Postgres database, driven with Playwright at its public address: an agent online on one request is seen by the next ones, and the callback refuses a question that is not signed.
 - Real calls through Sent with the real `@sentdm/voice-client` and one handset: a call from the page to a phone through the fallback, an agent answering in a browser, a closed department answering busy, a call to another number declined, an inbound call to the department number reaching the agent, and forged callback requests refused.
-- CI: `build`, `integration (fresh Next app)` (a clean `create-next-app` app follows the steps above and places a call against the mock), `e2e (chrome)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
+- CI: `build`, `integration (fresh Next app)` (a clean `create-next-app` app follows the steps above and places a call against the mock), `e2e (chrome)`, `e2e (firefox)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 
 Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 

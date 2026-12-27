@@ -115,6 +115,17 @@ for (const store of stores) {
       assert.equal((await online('sales', 640_000))[0]?.lastRung, 0);
     });
 
+    test('agents who were never rung are taken in the order they came online, not by id, and a later heartbeat does not change that', async () => {
+      await clear();
+      await beat('sam', 'sales', 800_000);
+      await beat('ada', 'sales', 800_005);
+      await beat('sam', 'sales', 810_000);
+      await beat('ada', 'sales', 810_000);
+      assert.deepEqual(ids(await online('sales', 810_000)), ['sam', 'ada']);
+      assert.equal((await pick('sales', 811_000))?.userId, 'sam');
+      assert.equal((await pick('sales', 812_000))?.userId, 'ada');
+    });
+
     test('two picks at the same time never choose the same agent', async () => {
       await clear();
       await beat('sam', 'sales', 700_000);

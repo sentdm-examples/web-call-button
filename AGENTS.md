@@ -7,7 +7,7 @@ This repository is an open source example: a web call button on Sent, in TypeScr
 - `npm install`
 - `npm run demo` runs everything offline against a stand in for Sent. It needs no account, no key and no `.env`, and it places no real call. Ctrl+C stops it. `npm run demo:production` builds first, which is what the browser tests use.
 - `npm test` runs the unit and integration tests. `npx tsx --test tests/<file>.test.ts` runs one file.
-- `npm run e2e` runs Playwright on Chrome against the production demo. `E2E_GROUP=engines npm run e2e` runs the Firefox and WebKit smoke subset.
+- `npm run e2e` runs Playwright on Chrome against the production demo. `E2E_GROUP=engines npm run e2e` runs the Firefox and WebKit smoke subset. `E2E_GROUP=firefox npm run e2e` runs the whole suite on Firefox, and `E2E_GROUP=webkit` on WebKit, where a generated stream stands in for the microphone.
 - `npm run typecheck`, `npm run lint`, `npm run lint:prose`, `npm run check` (all of them plus tests and `npm audit`).
 
 ## Rules a change must keep

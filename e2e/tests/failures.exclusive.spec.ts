@@ -105,6 +105,8 @@ test.describe('the microphone', () => {
   test('a customer whose browser refuses the microphone reads the message, and no call is placed', async () => {
     const { browser, page, errors } = await withoutMicrophone('maya');
     try {
+      const routeRequests: string[] = [];
+      page.on('request', (request) => request.url().endsWith('/api/route') && routeRequests.push(request.method()));
       await openCustomerHome(page);
       await radio(page, 'support').check();
       await callButton(page, 'support').click();
@@ -117,6 +119,7 @@ test.describe('the microphone', () => {
       expect(state.questions).toEqual([]);
       expect(state.dialed).toEqual([]);
       expect(errors).toEqual([]);
+      expect(routeRequests, 'the app was not asked whom to dial, so no agent was chosen and no ring was counted').toEqual([]);
     } finally {
       await browser.close();
     }

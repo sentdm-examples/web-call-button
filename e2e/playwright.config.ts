@@ -23,6 +23,7 @@ const GROUP = process.env.E2E_GROUP ?? 'all';
 const ci = Boolean(process.env.CI);
 
 const fakeMicrophone = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const FIREFOX_MICROPHONE = { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true };
 const chrome = { slowMo: slow, args: fakeMicrophone };
 const microphone = { permissions: ['microphone'] };
 
@@ -69,10 +70,23 @@ export default defineConfig({
           { name: 'webkit', use: { ...devices['Desktop Safari'], launchOptions: { slowMo: slow } }, testMatch: /\.smoke\.spec\.ts/, dependencies: ['setup'] },
           { name: 'webkit-iphone', use: { ...devices['iPhone 13'], launchOptions: { slowMo: slow } }, testMatch: /\.smoke\.spec\.ts/, dependencies: ['setup'] },
         ]
-      : [
-          { name: 'chromium', use: { ...devices['Desktop Chrome'], ...microphone, launchOptions: chrome }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/, /\.smoke\.spec\.ts/], dependencies: ['setup'] },
-          { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, ...microphone, launchOptions: chrome }, testMatch: /\.phone\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['chromium'] },
-          { name: 'exclusive', use: { ...devices['Desktop Chrome'], ...microphone, launchOptions: chrome }, testMatch: /\.exclusive\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['phone'] },
-        ]),
+      : GROUP === 'firefox'
+        ? [
+            // The whole suite on Firefox, with its fake microphone from the preferences. Firefox cannot emulate a phone, so the phone specs stay on Chrome and WebKit.
+            { name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: { slowMo: slow, firefoxUserPrefs: FIREFOX_MICROPHONE } }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/, /\.smoke\.spec\.ts/], dependencies: ['setup'] },
+            { name: 'firefox-exclusive', use: { ...devices['Desktop Firefox'], launchOptions: { slowMo: slow, firefoxUserPrefs: FIREFOX_MICROPHONE } }, testMatch: /\.exclusive\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['firefox'] },
+          ]
+        : GROUP === 'webkit'
+          ? [
+              // The whole suite on WebKit and the phone specs on WebKit with an iPhone 13 profile. WebKit has no fake microphone: support/test.ts gives the page a generated stream.
+              { name: 'webkit', use: { ...devices['Desktop Safari'], launchOptions: { slowMo: slow } }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/, /\.smoke\.spec\.ts/], dependencies: ['setup'] },
+              { name: 'webkit-iphone', use: { ...devices['iPhone 13'], launchOptions: { slowMo: slow } }, testMatch: /\.phone\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['webkit'] },
+              { name: 'webkit-exclusive', use: { ...devices['Desktop Safari'], launchOptions: { slowMo: slow } }, testMatch: /\.exclusive\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['webkit-iphone'] },
+            ]
+          : [
+              { name: 'chromium', use: { ...devices['Desktop Chrome'], ...microphone, launchOptions: chrome }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/, /\.smoke\.spec\.ts/], dependencies: ['setup'] },
+              { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, ...microphone, launchOptions: chrome }, testMatch: /\.phone\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['chromium'] },
+              { name: 'exclusive', use: { ...devices['Desktop Chrome'], ...microphone, launchOptions: chrome }, testMatch: /\.exclusive\.spec\.ts/, fullyParallel: false, workers: 1, dependencies: ['phone'] },
+            ]),
   ],
 });
