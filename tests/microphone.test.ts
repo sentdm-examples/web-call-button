@@ -36,9 +36,9 @@ describe('ensureMicrophone', () => {
     }
   });
 
-  test('any other failure is left to the call, and a browser without the API is too', async () => {
-    await ensureMicrophone(devices(async () => { throw refusal('AbortError'); }));
-    await ensureMicrophone(devices(async () => { throw new Error('boom'); }));
+  test('any other failure of the request stops the call too, because the engines name a refusal differently, and a browser without the API is left to the call', async () => {
+    for (const name of ['AbortError', 'NotReadableError', 'TypeError']) await assert.rejects(ensureMicrophone(devices(async () => { throw refusal(name); })), MicrophoneError, name);
+    await assert.rejects(ensureMicrophone(devices(async () => { throw new Error('boom'); })), MicrophoneError);
     await ensureMicrophone(undefined);
     await ensureMicrophone({} as Pick<MediaDevices, 'getUserMedia'>);
   });

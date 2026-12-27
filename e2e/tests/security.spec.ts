@@ -38,7 +38,8 @@ test.describe('response headers', () => {
     }
   });
 
-  test('the browser agrees: the page may use the microphone and may not use the camera', async ({ as }) => {
+  test('the browser agrees: the page may use the microphone and may not use the camera', async ({ as, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox has no document.permissionsPolicy to ask; the header test above pins the value, and Chrome and WebKit ask the browser');
     const { page } = await as('maya');
     await page.goto('/');
     const allowed = await page.evaluate(() => {
@@ -56,10 +57,10 @@ test.describe('response headers', () => {
 
   test('the page cannot be put in a frame: the browser refuses to display it', async ({ as, problems }) => {
     // The refusal is what this test looks for, so the console error and the blocked request that come with it are expected.
-    problems.allow(/Refused to display|ERR_BLOCKED_BY_RESPONSE/);
+    problems.allow(/Refused to display|denied by .X-Frame-Options|ERR_BLOCKED_BY_RESPONSE|SEC_ERROR_UNKNOWN/);
     const { page } = await as('maya');
     await page.goto('/');
-    const refusal = page.waitForEvent('console', { predicate: (message) => /Refused to display .* in a frame because it set 'X-Frame-Options' to 'deny'/.test(message.text()), timeout: 10_000 });
+    const refusal = page.waitForEvent('console', { predicate: (message) => /Refused to display .* in a frame because it set 'X-Frame-Options' to 'deny'|in a frame is denied by .X-Frame-Options. directive set to .deny./i.test(message.text()), timeout: 10_000 });
     await page.evaluate((src) => {
       const frame = document.createElement('iframe');
       frame.src = src;

@@ -70,8 +70,9 @@ test.describe('a call that rings the fallback phone', () => {
     await placeCall(page, 'support');
     await expect(callStatus(page)).toHaveText(/^Connected to Support/, within(15_000));
 
-    const [track, ...others] = await microphoneTracks(page);
-    expect(others, 'one microphone stream for one call').toEqual([]);
+    const [permission, track, ...others] = await microphoneTracks(page);
+    expect(others, 'two streams: one opened to ask for the permission before the route, one for the call').toEqual([]);
+    expect(permission, 'the first stream was let go at once').toMatchObject({ readyState: 'ended' });
     expect(track?.label).toMatch(/fake/i);
     expect(track).toMatchObject({ enabled: true, readyState: 'live' });
 
@@ -81,18 +82,18 @@ test.describe('a call that rings the fallback phone', () => {
     await mute.click();
     await expect(mute).toHaveAccessibleName('Unmute');
     await expect(mute).toHaveAttribute('aria-pressed', 'true');
-    expect((await microphoneTracks(page))[0], 'the track is disabled while muted').toMatchObject({ enabled: false, readyState: 'live' });
+    expect((await microphoneTracks(page)).at(-1), 'the track is disabled while muted').toMatchObject({ enabled: false, readyState: 'live' });
     // The call goes on while muted.
     await expect(callStatus(page)).toHaveText(/^Connected to Support/);
 
     await mute.click();
     await expect(mute).toHaveAccessibleName('Mute');
     await expect(mute).toHaveAttribute('aria-pressed', 'false');
-    expect((await microphoneTracks(page))[0]).toMatchObject({ enabled: true, readyState: 'live' });
+    expect((await microphoneTracks(page)).at(-1)).toMatchObject({ enabled: true, readyState: 'live' });
 
     await hangUpButton(page).click();
     await expect(callStatus(page)).toHaveText('The call ended.');
-    expect((await microphoneTracks(page))[0], 'the track is stopped after the call').toMatchObject({ readyState: 'ended' });
+    expect((await microphoneTracks(page)).at(-1), 'the track is stopped after the call').toMatchObject({ readyState: 'ended' });
   });
 
   test('hanging up while the phone is still ringing ends the call as completed', async ({ as }) => {

@@ -36,9 +36,13 @@ function watch(page: Page, found: string[], sealed: () => boolean) {
   page.on('requestfailed', (request) => {
     const url = new URL(request.url());
     // A navigation or a stream that the page itself cancels is not a failure.
-    if ((url.origin === BASE_URL || url.origin === MOCK_URL) && !/ERR_ABORTED|cancelled|aborted/i.test(request.failure()?.errorText ?? '')) record(`request failed ${url.pathname}: ${request.failure()?.errorText}`);
+    if ((url.origin === BASE_URL || url.origin === MOCK_URL) && !/ERR_ABORTED|NS_ERROR_ABORT|cancelled|aborted/i.test(request.failure()?.errorText ?? '')) record(`request failed ${url.pathname}: ${request.failure()?.errorText}`);
   });
 }
+
+// WebKit has no fake microphone. The whole WebKit suite (E2E_GROUP=webkit) gives the page a generated stream so that calls can be placed. The smoke subset does
+// not: there WebKit is the browser that refuses the microphone, and a test checks the message.
+const generatedMicrophone = (browserName: string): boolean => browserName === 'webkit' && process.env.E2E_GROUP === 'webkit';
 
 // Records every stream the page gets from getUserMedia, so a test can look at the fake microphone track the simulated call really opened.
 // It passes the call through to the browser unchanged.
@@ -108,7 +112,7 @@ export const test = base.extend<Fixtures>({
     const { found, isSealed } = problems as unknown as { found: string[]; isSealed: () => boolean };
     await use(async (user) => {
       const context = await browser.newContext({ baseURL: BASE_URL, storageState: authFile(user), viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, colorScheme, ...(permissions ? { permissions } : {}) });
-      await context.addInitScript(RECORD_STREAMS, browserName === 'webkit');
+      await context.addInitScript(RECORD_STREAMS, generatedMicrophone(browserName));
       context.on('page', (created) => watch(created, found, isSealed));
       const page = await context.newPage();
       const session = { user, context, page, request: context.request };
@@ -128,7 +132,7 @@ export const test = base.extend<Fixtures>({
     const { found, isSealed } = problems as unknown as { found: string[]; isSealed: () => boolean };
     await use(async () => {
       const context = await browser.newContext({ baseURL: BASE_URL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, colorScheme, ...(permissions ? { permissions } : {}) });
-      await context.addInitScript(RECORD_STREAMS, browserName === 'webkit');
+      await context.addInitScript(RECORD_STREAMS, generatedMicrophone(browserName));
       // Sign ins from this browser come from an address of their own, so that the sign in limit of one test does not reach another.
       await context.route('**/api/session', (route) => route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': freshAddress() } }));
       contexts.push(context);
