@@ -177,10 +177,18 @@ export class SentVoice extends TypedEmitter<Events> {
     source.addEventListener('state', (event) => this.#onState(JSON.parse((event as MessageEvent<string>).data) as { callId: string; state: Exclude<CallState, 'initiated'>; error?: string }));
   }
 
+  // The mock can end a call (busy, rejected) in the few milliseconds between creating it and answering the request that placed it, so the state can arrive on the
+  // event stream before the call is tracked here. It is kept and applied once the call exists, instead of being dropped, which left the page on "Calling".
+  readonly #early = new Map<string, { state: Exclude<CallState, 'initiated'>; error?: SentVoiceError }[]>();
+
   #onState({ callId, state, error }: { callId: string; state: Exclude<CallState, 'initiated'>; error?: string }) {
+    const failure = error ? new SentVoiceError({ code: 'CALL_FAILED', category: 'signaling', retriable: false, message: error }) : undefined;
     const leg = this.#legs.get(callId);
-    if (!leg) return;
-    leg.push(state, error ? new SentVoiceError({ code: 'CALL_FAILED', category: 'signaling', retriable: false, message: error }) : undefined);
+    if (!leg) {
+      this.#early.set(callId, [...(this.#early.get(callId) ?? []), { state, ...(failure ? { error: failure } : {}) }]);
+      return;
+    }
+    leg.push(state, failure);
   }
 
   #track(id: string, direction: 'inbound' | 'outbound', from: Address, to: Address): Leg {
@@ -255,6 +263,14 @@ export class SentVoice extends TypedEmitter<Events> {
     const target: Address = to.startsWith('+') ? { kind: 'number', number: to } : { kind: 'user', identity: to };
     const leg = this.#track(placed.body.callId, 'outbound', { kind: 'user', identity: this.#identity ?? '' }, target);
     leg.stream = stream;
+    const early = this.#early.get(placed.body.callId);
+    this.#early.delete(placed.body.callId);
+    // After the caller has the call in hand and has attached its listeners.
+    if (early) {
+      setTimeout(() => {
+        for (const entry of early) leg.push(entry.state, entry.error);
+      }, 0);
+    }
     return leg.call;
   }
 
