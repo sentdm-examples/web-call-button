@@ -15,7 +15,7 @@ mkdirSync(dir, { recursive: true });
 
 const H = 40;
 const SIZE = 15;
-const PAD = 24;
+const PAD = 20;
 const CAP = 0.727;
 const n = (v) => +v.toFixed(2);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
