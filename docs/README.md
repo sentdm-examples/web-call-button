@@ -9,6 +9,7 @@ Pages that answer a question:
 - [How do I verify a Sent voice callback signature?](how-do-i-verify-a-sent-voice-callback-signature.md)
 - [How do I let an agent answer a web call in the browser?](how-do-i-let-an-agent-answer-a-web-call-in-the-browser.md)
 - [How do I test a web call without a phone?](how-do-i-test-a-web-call-without-a-phone.md)
+- [How do I stop strangers from running up call costs on a click to call button?](how-do-i-stop-strangers-from-running-up-call-costs-on-a-click-to-call-button.md)
 - [Why does my web call fail to register?](why-does-my-web-call-fail-to-register.md)
 - [What does a web call cost?](what-does-a-web-call-cost.md)
 

@@ -1,6 +1,6 @@
 # How do I route a web call to the right department?
 
-Give each department its own voice number, mint a customer's token with the number of the department they chose, and branch on the `number` of every callback question. This app does exactly that in `routeCall`, in [`src/routing.ts`](../src/routing.ts).
+In this open source Next.js click to call button, a call from a web page goes to the right department like this: give each department its own voice number, mint a customer's token with the number of the department they chose, and branch on the `number` of every callback question. This app does exactly that in `routeCall`, in [`src/routing.ts`](../src/routing.ts).
 
 ## The settings
 

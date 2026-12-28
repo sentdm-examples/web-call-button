@@ -1,6 +1,6 @@
 # How do I test a web call without a phone?
 
-Run `npm run demo`. It starts the app and an offline stand in for Sent, and places simulated calls from the browser. It needs no account, no key and no `.env`.
+Run `npm run demo`. It starts the app and an offline stand in for Sent, and places simulated calls from the browser. It needs no account, no key and no `.env`. The browser suite (`npm run e2e`) runs the same flow in CI with a fake microphone.
 
 ## What is real and what is simulated
 

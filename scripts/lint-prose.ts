@@ -60,6 +60,8 @@ for (const file of walk(ROOT)) {
     for (const [pattern, reason] of PHRASES) {
       // A guide in docs/ may be titled with the question a developer asks, on its first line.
       if (reason === 'question as a heading' && name.startsWith('docs/') && index === 0 && line.startsWith('# ')) continue;
+      // The FAQ is one question per heading, so that a result can link to the question.
+      if (reason === 'question as a heading' && name === 'docs/faq.md' && line.startsWith('## ')) continue;
       if (name.endsWith('.ts') || name.endsWith('.js')) {
         if (!/dash|placeholder|unfinished|emoji/.test(reason)) continue;
         if (!/['"`]/.test(line) && !/\/\//.test(line)) continue;

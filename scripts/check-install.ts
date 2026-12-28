@@ -79,8 +79,8 @@ export default function Page() {
 }
 `;
 
-// Step 1: the one setting Next.js 16 needs for the SDK. Turbopack cannot bundle the Node entry of pubnub, a dependency of the SDK, so the browser build is named.
-export const PUBNUB_ALIAS = "turbopack: { resolveAlias: { pubnub: 'pubnub/dist/web/pubnub.min.js' } }";
+// Step 1: the one setting Next.js 16 needs for the SDK. Turbopack cannot bundle the Node entry of a dependency of the SDK, so the browser build is named.
+export const TURBOPACK_ALIAS = "turbopack: { resolveAlias: { pubnub: 'pubnub/dist/web/pubnub.min.js' } }";
 
 // The config of a real app: what create-next-app wrote, plus the alias. The first build runs with it and the real SDK, so a missing alias fails here.
 const REAL_CONFIG = `import type { NextConfig } from 'next';
@@ -88,7 +88,7 @@ const REAL_CONFIG = `import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  ${PUBNUB_ALIAS},
+  ${TURBOPACK_ALIAS},
 };
 
 export default nextConfig;

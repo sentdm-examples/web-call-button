@@ -5,6 +5,24 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "keywords": [
+    "click-to-call",
+    "web-call-button",
+    "call-button",
+    "browser-calling",
+    "webrtc",
+    "voice-token",
+    "call-routing",
+    "department-routing",
+    "phone-fallback",
+    "softphone",
+    "react",
+    "nextjs",
+    "typescript",
+    "open-source",
+    "sent",
+    "sent-dm"
+  ],
   "engines": {
     "node": ">=22.13"
   },

@@ -1,6 +1,6 @@
 # How do I add a call button to my web app?
 
-The [README](../README.md) has the steps with the commands, and `scripts/check-install.ts` follows them in a clean Next.js app in CI. This page says what each piece does.
+To add a click to call button to a React or Next.js web app, so that a customer can call your team from the browser, with a voice token endpoint on your server, follow the steps in the [README](../README.md) with the commands, and `scripts/check-install.ts` follows them in a clean Next.js app in CI. This page says what each piece does.
 
 A call button needs four pieces: a server route that mints a voice token, a browser client that registers with that token, a button that places the call, and a callback that tells Sent what the call should do. This repository has all four, and each one is small enough to copy.
 
@@ -35,7 +35,7 @@ Registering from the click matters. The first `register()` asks the browser for 
 - A secure context. The browser hides the microphone and the service worker over plain http, except on `localhost`. The button shows a notice when the page is not secure.
 - A microphone. A refused or missing microphone ends with the code `MEDIA_PERMISSION_DENIED` and no call is placed.
 - `public/sw.js` served from the same origin.
-- The `pubnub` alias in `next.config.ts` that step 1 of the README gives. Without it the Next.js 16 build stops on a Node only file of a dependency of the SDK, and the same error shows in `next dev`.
+- The `resolveAlias` entry in `next.config.ts` that step 1 of the README gives. Without it the Next.js 16 build stops on a Node only file of a dependency of the SDK, and the same error shows in `next dev`.
 
 ## What to change in your own app
 

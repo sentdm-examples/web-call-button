@@ -7,7 +7,7 @@ const mock = process.env.VOICE_MODE === 'mock';
 const config: NextConfig = {
   // The Docker image runs the standalone server. The offline demo build is started with `next start`, which does not work with it.
   ...(mock ? {} : { output: 'standalone' as const }),
-  // The server render of a client component resolves its imports, and pubnub's Node entry (a dependency of the SDK) pulls in
+  // The server render of a client component resolves its imports, and the Node entry of a dependency of the SDK pulls in
   // packages that cannot be bundled. Its browser build is what runs on the page.
   turbopack: {
     root: process.cwd(),

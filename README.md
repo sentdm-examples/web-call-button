@@ -185,7 +185,7 @@ Each page answers one question in a few paragraphs, with the code.
 - [Why does my web call fail to register?](docs/why-does-my-web-call-fail-to-register.md)
 - [What does a web call cost?](docs/what-does-a-web-call-cost.md)
 
-More: [architecture](docs/architecture.md), [security](docs/security.md), [going live](docs/going-live.md), [FAQ](docs/faq.md), [limitations](docs/limitations.md), [manual test plan](docs/manual-test-plan.md) and the [documentation index](docs/README.md).
+More: [architecture](docs/architecture.md), [security](docs/security.md), [call cost abuse](docs/how-do-i-stop-strangers-from-running-up-call-costs-on-a-click-to-call-button.md), [going live](docs/going-live.md), [FAQ](docs/faq.md), [limitations](docs/limitations.md), [manual test plan](docs/manual-test-plan.md) and the [documentation index](docs/README.md).
 
 ## FAQ
 
