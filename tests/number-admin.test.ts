@@ -208,8 +208,11 @@ describe('the test question', () => {
 
   test('names an online agent without moving the queue', async () => {
     await boot();
-    t.presence.heartbeat('sam', 'sales', Date.now());
-    t.presence.heartbeat('ada', 'sales', Date.now());
+    // Both agents come online at the same moment, so the tie is broken by id. Two calls of Date.now() can differ by a millisecond, and then the agent
+    // who came online first would go first.
+    const together = Date.now();
+    t.presence.heartbeat('sam', 'sales', together);
+    t.presence.heartbeat('ada', 'sales', together);
     const first = (await (await api(`/v3/channels/voice/${encodeURIComponent(SALES.number)}/test`, { method: 'POST', body: '{}' })).json()) as { data: { answer: { action: { identity: string } } } };
     assert.equal(first.data.answer.action.identity, 'a-ada');
     await admin.test(SALES.number);
