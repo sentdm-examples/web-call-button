@@ -123,7 +123,7 @@ export default function Page() {
 
 Save it as `app/agent/page.tsx`.
 
-**Check it works.** Run `npm run dev`, sign in (through `POST /api/session`, or your own sign in), open the page on `localhost` or over https and press Call Sales. With nobody online the fallback phone rings. With an agent online on the desk page, the desk shows Incoming call. `scripts/check-install.ts` follows these steps in a clean Next.js app, and CI runs it as `integration (fresh Next app)`.
+**Check it works.** Run `npm run dev`, sign in (through `POST /api/session`, or your own sign in), open the page on `localhost` or over https and press Call Sales. With nobody online the fallback phone rings. With an agent online on the desk page, the desk shows Incoming call. `scripts/check-install.ts` follows these steps in a clean Next.js app.
 
 ## How it works
 
@@ -251,7 +251,7 @@ web-call-button/
 │   ├── how-*.md, why-*.md, what-*.md                       One question per page
 │   ├── architecture.md, security.md, going-live.md         Which file decides what
 │   ├── faq.md, limitations.md, manual-test-plan.md         Questions, test steps
-│   ├── testing-record.md, social-preview.*                 What ran, social card
+│   ├── social-preview.*                                    Social card
 │   ├── banner.svg, flow.svg, flow-mobile.svg, demo.gif     README images
 │   └── assets/, cards/, src/, screenshots/                 Pills, cards, sources, shots
 ├── e2e/                                                    Playwright suite, GIF recorder
@@ -299,17 +299,6 @@ Sent returns the secret that signs a number's callback when the callback is set 
 2. Run `npm run setup:number -- enable https://your-address` from a machine that has the key. Put the secret it prints into the host and redeploy.
 
 [Going live](docs/going-live.md) has the rest, including the checks before the first real call.
-
-## Testing
-
-- `npm test`: 570 unit and integration tests pass. The state of the app (who is online, the routing list, the rate limits) runs the same tests against memory and against Postgres, and against two app instances that share one database. They include the real callback served over http and called by the mock of Sent with signed questions, every routing case, the signature check with a published vector, and guards that fail on a real phone number, a key or a secret in the tree.
-- Playwright on Chrome: 180 tests pass in CI, none retried, at desktop width and at 390 by 844 with touch. A fake microphone places simulated calls, and every page and state gets an axe scan (no rule switched off), keyboard checks and accessibility tree checks. The demo and these suites use a simulated SDK and a mock of Sent.
-- Firefox runs the whole browser suite in CI as `e2e (firefox)` (171 tests) and WebKit as `e2e (webkit)` (164 tests, with the phone specs on an iPhone 13 profile), both with no retries. A 5 test smoke subset also runs on Firefox, WebKit and the iPhone profile.
-- A copy deployed to Vercel with a Postgres database, driven with Playwright at its public address: an agent online on one request is seen by the next ones, and the callback refuses a question that is not signed.
-- Real calls through Sent with the real `@sentdm/voice-client` and one handset: a call from the page to a phone through the fallback, an agent answering in a browser, a closed department answering busy, a call to another number declined, an inbound call to the department number reaching the agent, and forged callback requests refused.
-- CI: `build`, `integration (fresh Next app)` (a clean `create-next-app` app follows the steps above and places a call against the mock), `e2e (chrome)`, `e2e (firefox)`, `e2e (webkit)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
-
-Every run, date, count, price and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 
 ## Security
 

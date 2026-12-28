@@ -11,14 +11,20 @@ const lines = text.split('\n');
 const blocks = (): string[] => [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1] as string);
 
 describe('the README steps and the install check', () => {
-  test('the README is a page a person can read: 260 to 330 lines', () => {
+  test('the README is a page a person can read: at most 330 lines', () => {
     const count = text.trimEnd().split('\n').length;
-    assert.ok(count >= 260 && count <= 330, `${count} lines`);
+    assert.ok(count <= 330, `${count} lines`);
   });
 
-  test('the sections come in the order of the plan, with the steps of adding it near the top', () => {
+  test('the sections come in the order of the plan, with the steps of adding it near the top, and no section about the tests', () => {
     const headings = lines.filter((line) => line.startsWith('## '));
-    assert.deepEqual(headings, ['## What you get', '## Key Sent integration files', '## Add it to your app', '## How it works', '## Try it without an account', '## Screenshots', '## Configuration', '## Questions the docs answer', '## FAQ', '## Project layout', '## Deploy', '## Testing', '## Security', '## Contributing', '## License']);
+    assert.deepEqual(headings, ['## What you get', '## Key Sent integration files', '## Add it to your app', '## How it works', '## Try it without an account', '## Screenshots', '## Configuration', '## Questions the docs answer', '## FAQ', '## Project layout', '## Deploy', '## Security', '## Contributing', '## License']);
+  });
+
+  test('the README holds no test count, no CI job name of a test run and no link to the testing record', () => {
+    assert.doesNotMatch(text, /\b\d+ (unit|integration|Playwright|tests?)\b/i);
+    assert.doesNotMatch(text, /e2e \(|integration \(fresh/);
+    assert.doesNotMatch(text, /testing-record/);
   });
 
   test('step 1 installs the packages the check installs', () => {
