@@ -53,7 +53,7 @@ test.describe('availability on the call page', () => {
     expect(list.departments.find((entry) => entry.id === 'sales')?.online).toBe(0);
   });
 
-  test('the desk keeps the agent online past the time to live by sending a heartbeat, and a closed tab drops out after it', async ({ as, playwright }) => {
+  test('the desk keeps the agent online past the time to live by sending a heartbeat, and a closed tab drops out after it', async ({ as, playwright, browserName }) => {
     test.setTimeout(120_000);
     const dana = await as('dana');
     await openAgentDesk(dana.page);
@@ -68,9 +68,10 @@ test.describe('availability on the call page', () => {
     };
     expect(await online()).toMatchObject({ support: 1, billing: 1 });
 
-    // Theo's tab closes with no sign out and no Go offline: no cleanup of the page runs, and the server only stops hearing from it.
+    // Theo's tab closes with no sign out and no Go offline. Chrome runs no cleanup of the page then, and the server only stops hearing from it. WebKit may still
+    // deliver the pagehide request of the page (the agent is then offline at once, which is right), so only Chrome asserts the interim state.
     await theo.context.close();
-    expect(await online(), 'the server cannot know yet').toMatchObject({ billing: 1 });
+    if (browserName === 'chromium') expect(await online(), 'the server cannot know yet').toMatchObject({ billing: 1 });
     // The time to live is 25 seconds and the heartbeat comes every 8. Dana's desk is still open the whole time.
     await expect.poll(online, { timeout: 45_000 * (Number(process.env.E2E_TIMEOUT_FACTOR) || 1), intervals: [1000] }).toMatchObject({ support: 1, billing: 0 });
     await maya.dispose();
