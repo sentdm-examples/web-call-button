@@ -1,0 +1,203 @@
+{
+  "repo": "sentdm-examples/web-call-button",
+  "hero": {
+    "bannerAlt": "Web call button: a signed in user calls a department from the browser, with agent routing and a phone fallback, on Sent",
+    "title": "Web Call Button for React and Next.js",
+    "lead": "An open source click to call button for a React web app on <a href=\"https://sent.dm\">Sent</a>: a signed in customer calls a department and an agent or a fallback phone answers.",
+    "whatYouGet": [
+      "**Call** a department from the browser, with no phone number to dial.",
+      "**Route** in your callback: an online agent answers, or the fallback phone rings.",
+      "**Answer** on an agent desk page, while the Sent key stays on your server."
+    ]
+  },
+  "pillsDir": "docs/assets",
+  "pills": [
+    {
+      "file": "pill-demo.svg",
+      "label": "Run the demo",
+      "href": "#try-it-without-an-account",
+      "primary": true
+    },
+    {
+      "file": "pill-add.svg",
+      "label": "Add it to your app",
+      "href": "#add-it-to-your-app"
+    },
+    {
+      "file": "pill-docs.svg",
+      "label": "Docs",
+      "href": "docs/README.md"
+    },
+    {
+      "file": "pill-deploy.svg",
+      "label": "Deploy",
+      "href": "#deploy"
+    }
+  ],
+  "badges": [
+    {
+      "alt": "CI status",
+      "workflow": "ci.yml",
+      "label": "CI"
+    },
+    {
+      "alt": "Node.js 22.13 or later",
+      "label": "Node",
+      "value": "22.13+"
+    },
+    {
+      "alt": "TypeScript strict mode",
+      "label": "TypeScript",
+      "value": "strict"
+    },
+    {
+      "alt": "License MIT",
+      "label": "license",
+      "value": "MIT"
+    },
+    {
+      "alt": "Next.js 16",
+      "label": "Next.js",
+      "value": "16"
+    }
+  ],
+  "outline": [
+    {
+      "from": "docs/src/banner.src.svg",
+      "to": "docs/banner.svg"
+    }
+  ],
+  "flow": {
+    "title": "How a web call is routed",
+    "desc": "Eight numbered steps between four actors. The customer's browser asks your app for a token and for whom to dial. Your app mints a voice token at Sent. The browser places the call. Sent asks your app's callback, which answers with the agent or the fallback phone. Sent rings the agent's browser or the team phone, the agent answers, and the call connects.",
+    "out": "docs/flow.svg",
+    "outNarrow": "docs/flow-mobile.svg",
+    "lanes": [
+      {
+        "label": "CUSTOMER BROWSER"
+      },
+      {
+        "label": "YOUR APP"
+      },
+      {
+        "label": "SENT",
+        "brand": true
+      },
+      {
+        "label": "AGENT BROWSER OR TEAM PHONE"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "text": "Asks for a token and whom to dial"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "text": "Mints a voice token"
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "text": "Places the call"
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "text": "Asks about the call, signed",
+        "narrowLane": 1
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "text": "Answers: agent or fallback phone",
+        "narrowLane": 1
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "text": "Rings the agent or the phone",
+        "narrowLane": 2
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "text": "Answers",
+        "narrowLane": 3
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "text": "Call connected",
+        "narrowLane": 0
+      }
+    ]
+  },
+  "cards": {
+    "from": "docs/screenshots",
+    "out": "docs/cards",
+    "items": [
+      {
+        "file": "sign-in.png",
+        "label": "Sign in",
+        "caption": "The button is for signed in users only, so a customer first sees your own sign in."
+      },
+      {
+        "file": "customer-idle.png",
+        "label": "Call page",
+        "caption": "Each department says how it answers: a Phone tag rings the team phone, Closed means nobody can take the call."
+      },
+      {
+        "file": "customer-connected.png",
+        "label": "Connected",
+        "caption": "The customer picks Support and the button moves from ringing to connected, with a timer, mute and hang up."
+      },
+      {
+        "file": "agent-incoming.png",
+        "label": "Agent desk",
+        "caption": "A call for Support rings the agent desk first, with Answer and Decline."
+      },
+      {
+        "file": "agent-routing.png",
+        "label": "Routing",
+        "caption": "Each line says whether an agent or the fallback phone took the call, and holds no name and no phone number."
+      },
+      {
+        "file": "department-closed.png",
+        "label": "Closed",
+        "caption": "With nobody online and no fallback phone, the page says so in plain words and no call is placed."
+      }
+    ]
+  },
+  "banner": {
+    "out": "docs/banner-mobile.svg",
+    "alt": "Web call button: a signed in user calls a department from the browser, with agent routing and a phone fallback, on Sent",
+    "desc": "A call button in a browser page. The call goes through Sent to an agent who is online, or to a fallback phone when nobody is.",
+    "label": "WEB CALL BUTTON",
+    "title": [
+      "Click to call a",
+      "department."
+    ],
+    "subtitle": "An agent answers in the browser, or a phone rings. React and Next.js on @sentdm/voice-client.",
+    "chips": [
+      "React",
+      "Next.js",
+      "voice token",
+      "callback",
+      "fallback phone"
+    ],
+    "outcomes": [
+      {
+        "title": "Agent online",
+        "code": "connectToUser"
+      },
+      {
+        "title": "Nobody online",
+        "code": "connectToNumber",
+        "dashed": true
+      }
+    ]
+  }
+}

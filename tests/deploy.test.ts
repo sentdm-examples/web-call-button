@@ -95,7 +95,8 @@ test('.env.example names the database settings the app reads, and the Vercel int
 test('the README has one Render button and one Vercel button, both for this repository', () => {
   assert.equal(hrefs.length, 2);
   assert.equal(hrefs.find((href) => href.startsWith('https://render.com/deploy')), `https://render.com/deploy?repo=${REPOSITORY}`);
-  assert.match(readme, /<img src="https:\/\/render\.com\/images\/deploy-to-render-button\.svg" alt="Deploy to Render">/);
+  assert.match(readme, /<img src="https:\/\/render\.com\/images\/deploy-to-render-button\.svg" alt="Deploy to Render" height="32">/);
+  assert.match(readme, /<img src="https:\/\/vercel\.com\/button" alt="Deploy with Vercel" height="32">/);
   const vercel = vercelButton();
   assert.equal(vercel.searchParams.get('repository-url'), REPOSITORY);
   assert.equal(vercel.searchParams.get('project-name'), 'web-call-button');

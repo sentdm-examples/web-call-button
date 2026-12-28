@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { AGENT_PAGE, COPY, DEV_PACKAGES, PACKAGES, PAGE, PUBNUB_ALIAS, ROUTE_API, ROUTE_CALLBACK, readme, SETUP_SCRIPT, STYLES } from '../scripts/check-install';
 
 // scripts/check-install.ts follows the README section "Add it to your app" in a clean Next.js app. These tests keep the two in step: what the script copies and
@@ -27,7 +27,7 @@ describe('the README steps and the install check', () => {
   });
 
   test('step 1 copies the files the check copies, and no others', () => {
-    const loop = /for f in (.*?); do/.exec(text)?.[1];
+    const loop = /for f in ([^;]*); do/.exec(text)?.[1]?.replace(/ \\\n\s+/g, ' ');
     assert.ok(loop, 'the copy loop is in the README');
     assert.deepEqual(loop.split(' '), COPY);
     assert.ok(text.includes(`cp ../web-call-button/${STYLES.from} ${STYLES.to}`));
@@ -70,9 +70,13 @@ describe('the README steps and the install check', () => {
     const questions = faq.match(/^\*\*[^\n]*\?\*\*$/gm) ?? [];
     assert.ok(questions.length >= 10 && questions.length <= 14, `${questions.length} FAQ questions`);
     for (const page of ['how-do-i-add-a-call-button-to-my-web-app', 'why-does-my-web-call-fail-to-register', 'what-does-a-web-call-cost']) assert.ok(text.includes(`docs/${page}.md`), page);
-    assert.ok((text.match(/docs\/screenshots\/[a-z-]+\.png/g) ?? []).length === 6);
+    assert.equal((text.match(/docs\/cards\/[a-z-]+\.png/g) ?? []).length, 6);
     assert.ok(text.includes('docs/flow.svg') && text.includes('docs/flow-mobile.svg'));
     assert.doesNotMatch(text, /Known limits|Not tested|not tested/);
+    // Every local image exists, and each pill says what its link says.
+    for (const m of text.matchAll(/<img [^>]*src="(docs\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../${m[1]}`, import.meta.url)), m[1]);
+    const config = JSON.parse(readFileSync(new URL('../scripts/design.config.json', import.meta.url), 'utf8')) as { pills: { file: string; label: string }[] };
+    for (const pill of config.pills) assert.ok(text.includes(`src="docs/assets/${pill.file}" alt="${pill.label}"`), pill.label);
   });
 
   test('the CI workflow runs the install check as its own job', async () => {

@@ -55,7 +55,10 @@ import './web-call-button.css';
 
 export default function Page() {
   return (
-    <SentVoiceProvider tokenProvider={() => fetchVoiceToken('sales')} autoRegister={false}>
+    <SentVoiceProvider
+      tokenProvider={() => fetchVoiceToken('sales')}
+      autoRegister={false}
+    >
       <CallButton department="sales" label="Sales" />
     </SentVoiceProvider>
   );
