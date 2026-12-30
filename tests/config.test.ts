@@ -298,3 +298,16 @@ describe('the database', () => {
     assert.throws(() => testConfig({ DATABASE_POOL_MAX: '0' }), /DATABASE_POOL_MAX/);
   });
 });
+
+describe('the proxy', () => {
+  test('a forwarded host is not trusted by default, and is trusted on Vercel', () => {
+    assert.equal(testConfig().trustProxy, false);
+    assert.equal(testConfig({ VERCEL: '1', POSTGRES_URL: 'postgres://u@db.example.com/one' }).trustProxy, true);
+  });
+
+  test('TRUST_PROXY says true or false, and nothing else', () => {
+    assert.equal(testConfig({ TRUST_PROXY: 'true' }).trustProxy, true);
+    assert.equal(testConfig({ TRUST_PROXY: 'FALSE', VERCEL: '1', POSTGRES_URL: 'postgres://u@db.example.com/one' }).trustProxy, false);
+    assert.throws(() => testConfig({ TRUST_PROXY: 'yes' }), /TRUST_PROXY must be true or false/);
+  });
+});

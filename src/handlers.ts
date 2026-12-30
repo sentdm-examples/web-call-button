@@ -34,12 +34,14 @@ function equalText(a: string, b: string): boolean {
 
 const isSecure = (req: Request) => new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
 
-// A request that changes something has to come from this site: the Origin header, when the browser sends one, names this host.
-function sameOrigin(req: Request): boolean {
+// A request that changes something has to come from this site: the Origin header, when the browser sends one, names this host. The forwarded
+// host counts only behind a proxy that sets it (TRUST_PROXY), because a client that reaches the app directly can write that header itself.
+function sameOrigin(req: Request, trustProxy: boolean): boolean {
   const origin = req.headers.get('origin');
   if (!origin) return true;
   try {
-    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? new URL(req.url).host;
+    const forwarded = trustProxy ? req.headers.get('x-forwarded-host') : null;
+    const host = forwarded ?? req.headers.get('host') ?? new URL(req.url).host;
     return new URL(origin).host === host;
   } catch {
     return false;
@@ -69,7 +71,7 @@ export function createApp(deps: AppDeps) {
     readSession,
 
     async signIn(req: Request): Promise<Response> {
-      if (!sameOrigin(req)) return fail(403, 'This request did not come from this site.');
+      if (!sameOrigin(req, config.trustProxy)) return fail(403, 'This request did not come from this site.');
       const body = await readJson(req);
       const userId = typeof body?.userId === 'string' ? body.userId.trim().toLowerCase() : '';
       const passphrase = typeof body?.passphrase === 'string' ? body.passphrase : '';
@@ -87,7 +89,7 @@ export function createApp(deps: AppDeps) {
     },
 
     async signOut(req: Request): Promise<Response> {
-      if (!sameOrigin(req)) return fail(403, 'This request did not come from this site.');
+      if (!sameOrigin(req, config.trustProxy)) return fail(403, 'This request did not come from this site.');
       const user = readSession(req);
       if (user?.role === 'agent') await state.withPresence(now(), (presence) => presence.remove(user.id));
       return json({ ok: true }, 200, { 'Set-Cookie': clearedSessionCookie(isSecure(req)) });
@@ -110,7 +112,7 @@ export function createApp(deps: AppDeps) {
     // The token endpoint. The Sent key stays here. A customer gets a token for the department they ask for, an agent for their own.
     // Minting binds the identity to the department's number, so every call the browser places is asked about on that number's callback.
     async voiceToken(req: Request): Promise<Response> {
-      if (!sameOrigin(req)) return fail(403, 'This request did not come from this site.');
+      if (!sameOrigin(req, config.trustProxy)) return fail(403, 'This request did not come from this site.');
       const user = readSession(req);
       if (!user) return fail(401, 'Sign in first.');
       if (!(await state.allow('token', user.id, config.tokenRateLimit, 600_000, now()))) return fail(429, 'Too many token requests. Wait a few minutes and try again.');
@@ -135,7 +137,7 @@ export function createApp(deps: AppDeps) {
     // agent. The agent who has waited longest is chosen, and the choice counts as a ring. With nobody up the answer is the team address, which the callback
     // turns into the fallback phone, or busy.
     async route(req: Request): Promise<Response> {
-      if (!sameOrigin(req)) return fail(403, 'This request did not come from this site.');
+      if (!sameOrigin(req, config.trustProxy)) return fail(403, 'This request did not come from this site.');
       const user = readSession(req);
       if (!user) return fail(401, 'Sign in first.');
       if (user.role !== 'customer') return fail(403, 'Only a customer places calls.');
@@ -149,7 +151,7 @@ export function createApp(deps: AppDeps) {
 
     // An agent's desk page calls this every few seconds while its browser is registered, and once with DELETE when the agent goes offline.
     async heartbeat(req: Request): Promise<Response> {
-      if (!sameOrigin(req)) return fail(403, 'This request did not come from this site.');
+      if (!sameOrigin(req, config.trustProxy)) return fail(403, 'This request did not come from this site.');
       const user = readSession(req);
       if (!user) return fail(401, 'Sign in first.');
       if (user.role !== 'agent' || !user.department) return fail(403, 'Only an agent can go online.');

@@ -154,8 +154,8 @@ describe('sign in', () => {
     assert.deepEqual(await response.json(), { error: 'This request did not come from this site.' });
   });
 
-  test('an Origin that names this host is accepted, with or without a forwarded host', async () => {
-    const t = createTestApp();
+  test('an Origin that names this host is accepted, with or without a forwarded host behind a trusted proxy', async () => {
+    const t = createTestApp({ env: { TRUST_PROXY: 'true' } });
     assert.equal((await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { origin: 'http://localhost:3000' }))).status, 200);
     const behind = await t.app.signIn(signInRequest({ userId: 'omar', passphrase: DEMO_PASSPHRASE }, { origin: 'https://calls.test', 'x-forwarded-host': 'calls.test' }));
     assert.equal(behind.status, 200);
@@ -168,10 +168,19 @@ describe('sign in', () => {
     }
   });
 
-  test('a forwarded host decides over the URL host', async () => {
-    const t = createTestApp();
+  test('a forwarded host decides over the URL host behind a trusted proxy', async () => {
+    const t = createTestApp({ env: { TRUST_PROXY: 'true' } });
     const response = await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { origin: 'http://localhost:3000', 'x-forwarded-host': 'calls.test' }));
     assert.equal(response.status, 403);
+  });
+
+  test('without a trusted proxy a forwarded host written by the client changes nothing', async () => {
+    const t = createTestApp();
+    const forged = await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { origin: 'https://evil.example', 'x-forwarded-host': 'evil.example' }));
+    assert.equal(forged.status, 403);
+    assert.equal(forged.headers.get('set-cookie'), null);
+    const own = await t.app.signIn(signInRequest({ userId: 'maya', passphrase: DEMO_PASSPHRASE }, { origin: 'http://localhost:3000', 'x-forwarded-host': 'evil.example' }));
+    assert.equal(own.status, 200);
   });
 });
 

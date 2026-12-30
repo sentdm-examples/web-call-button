@@ -170,6 +170,7 @@ Step 2 sets the five values you need. These are optional, and all settings are i
 | `PRESENCE_TTL_SECONDS` | How long an agent counts as online after a heartbeat (25 s). |
 | `REGISTER_TIMEOUT_SECONDS` | How long the page waits for the browser to register (60 s). |
 | `TOKEN_RATE_LIMIT` | Tokens per user in ten minutes (30). |
+| `TRUST_PROXY` | `true` behind a proxy that sets `X-Forwarded-Host`, so the Origin check reads it. Left out, it is `true` on Vercel and `false` elsewhere. |
 
 ## Questions the docs answer
 

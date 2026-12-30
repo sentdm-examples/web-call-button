@@ -41,6 +41,8 @@ export interface Config {
   // A Postgres address that holds who is online, the routing activity and the rate limits. Empty means they live in the memory of one process.
   databaseUrl: string;
   databasePoolMax: number;
+  // Whether to believe the X-Forwarded-Host header of a request when checking its Origin. True only behind a proxy that sets it (Vercel always does).
+  trustProxy: boolean;
 }
 
 export class ConfigError extends Error {
@@ -124,6 +126,15 @@ function integer(env: NodeJS.ProcessEnv, name: string, fallback: number, min: nu
   return value;
 }
 
+// TRUST_PROXY is true or false. Left out, it is true on Vercel, which always sits behind its own proxy, and false everywhere else.
+function trustProxy(env: NodeJS.ProcessEnv): boolean {
+  const raw = text(env, 'TRUST_PROXY').toLowerCase();
+  if (raw === '') return text(env, 'VERCEL') !== '';
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  throw new ConfigError('TRUST_PROXY must be true or false.');
+}
+
 export const VERCEL_DATABASE_MESSAGE =
   'Cannot start: Vercel runs the app as functions that share no memory, so set DATABASE_URL to a Postgres database, for example one from the Vercel Storage tab.';
 
@@ -156,5 +167,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     voiceBaseUrl,
     databaseUrl,
     databasePoolMax: integer(env, 'DATABASE_POOL_MAX', text(env, 'VERCEL') !== '' ? 3 : 5, 1, 50),
+    trustProxy: trustProxy(env),
   };
 }

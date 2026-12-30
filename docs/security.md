@@ -10,7 +10,7 @@
 
 - A signed in user. The route answers 401 otherwise.
 - A customer can ask for any department of the list, and only a department of the list. An agent gets a token for the agent's own department, and the request body is ignored.
-- A request with an `Origin` header that names another host is refused, and the body has to be JSON.
+- A request with an `Origin` header that names another host is refused, and the body has to be JSON. The host is read from `X-Forwarded-Host` only when `TRUST_PROXY` is `true` (the default on Vercel), because a client that reaches the app directly could write that header itself.
 - Each user can ask for 30 tokens in ten minutes by default (`TOKEN_RATE_LIMIT`).
 
 ## What a token can do
